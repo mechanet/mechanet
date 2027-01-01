@@ -2,9 +2,10 @@
  "fingerprints": {
   "files": {
    "verify.mjs": "3cc64aaaa86e3faf567b5a993517fe049f89ffcdf17cf91dfed19574e3f55e83",
-   "passport.mjs": "978c5766e4a02f7a34732f69c45494ed70ee45fdd693a4e21fddd4326e0dc88e",
-   "mcp.mjs": "7cbb2fdd3f64004aa74e426efe378f34995fc5a94ccd886f6c2f4e762f7cf231",
-   "run_tests.mjs": "0596bdff50e9b304602c5c6e57ee159e886e554449c86babd00be8eadab41a5f",
+   "passport.mjs": "ccc7dd5b282ed2ef9623bdd672df56ee91d8a8614cf1d2f3e7f3a1403edae254",
+   "mcp.mjs": "fa0de30b9edd014d5d6e710c38b002cd3966af49402788b0e30efe6f55b1d6ef",
+   "run_tests.mjs": "03ceadd95d62d996d47d67c95c1612dabef95061df3299de68e7d5747ecddcbc",
+   "where.mjs": "8d08471e40e2ed49e31b3a0b24cc602ec1446bf0b96636622947014148e76af2",
    "runs.mjs": "fe592cd5e62ab36cf27e11c2e06a3d91e2bf334dc9434f65122a433b3bbfa6fc",
    "suite.mjs": "0512ffef8989fbbfea8db84412da5987d3d3bbe2a37d086c144fa5f8af4a6a57",
    "pybox.mjs": "41ac8a8dbc9b2152dd9b8f802cb5f2158e4c990f6fcd721a420f259cf5981510",

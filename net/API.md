@@ -77,8 +77,9 @@ Every request has the header `x-files`: 65 bytes as hex, a recoverable secp256k1
 | | Address | What it does | In | Out |
 |---|---|---|---|---|
 | GET | `/state` | kinds of work of this site |  | bits, site, kinds[], orders, active |
+| GET | `/load` | for our own cloud: how many pieces nobody has taken yet, for how many seconds of work, how many people compute |  |  |
 | GET | `/api.json` | this list |  | JSON |
-| POST | `/quote?kind=name[&twice=1]` | price a job: a few pieces are computed | the job: source, rows, steps | what to pay for and how much; pay by the call order of the contract. Or { wait: true }: still trying the pieces, send the same again |
+| POST | `/quote?kind=name[&twice=1]` | price a job: a few pieces are computed | the job: source, rows, steps | what to pay for and how much; time - in how many seconds everything would be ready with the computers which are at work now, other orders counted. What would take longer than three days is refused, with the size that fits. rented: 1 - people are too few, rented machines will compute, and their rent is in the price; calm { price, usd, time } - the same order only for the computers of people: time in seconds or null, nobody knows; what is not done in three days is refunded. cloud { price, usd, time } - only for rented machines, when they can come. The price which is paid tells the site what was chosen. This is no secrecy: the trial pieces behind the price and the disputes are computed by whoever is at work. Pay by the call order of the contract. Or { wait: true }: still trying the pieces, send the same again |
 | GET | `/order/{order}` | how the order is going |  | n, done, sure, ready, closed, stuck, usd |
 | GET | `/result/{order}/{piece}` | the answer of a piece with the signature of its worker |  | who, a, z, sig, h, rep, out (base64) |
 | POST | `/guest` | a pass for a worker without money | a, kinds[], gift | job, r, vs or gift or no |

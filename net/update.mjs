@@ -21,8 +21,8 @@ export class Update {
     if (this.st != "ready" && (z-this.at > this.every || this.asked && this.st != "fail")) { this.at = z+Math.random()*this.every/4; await this.check(); } if (this.st != "ready") return;
     if (this.asked || this.auto() && this.tries < 3 && (this.free() || z-this.whole > this.calm && this.free(true))) this.apply(); }
   /// is there anything newer
-  async check() { for (const s of this.from()) { let x; try { const r = await fetch(s.card, { signal: AbortSignal.timeout(20_000), cache: "no-store" }); if (!r.ok) { await r.body?.cancel(); continue; } const t = await r.text(); if (t.length > 4000) continue; x = JSON.parse(t); } catch { continue; } if (!right(x, this.pub)) continue; if (!newer(x.v, this.v) || x.v == this.bad) { if (this.st != "ready") { this.x = null; this.st = ""; this.asked = false; } return false; }
-      this.x = { v: x.v, bytes: x.bytes, sha256: x.sha256 }; if (!this.auto() && !this.asked) { this.st = "have"; return true; } try { await this.load(s.file(x)); return true; } catch (e) { this.say("update: "+e.message); this.st = "have"; this.asked = false; } } return !!this.x; }
+  async check() { let heard = false; for (const s of this.from()) { let x; try { const r = await fetch(s.card, { signal: AbortSignal.timeout(20_000), cache: "no-store" }); if (!r.ok) { await r.body?.cancel(); continue; } const t = await r.text(); if (t.length > 4000) continue; x = JSON.parse(t); } catch { continue; } if (!right(x, this.pub)) continue; heard = true; /* a version that did not start here is tried again only when the person asks */ if (!newer(x.v, this.v) || x.v == this.bad && !this.asked) { if (this.st != "ready") { this.x = null; this.st = ""; this.asked = false; } this.tell("none"); return false; }
+      this.x = { v: x.v, bytes: x.bytes, sha256: x.sha256 }; if (!this.auto() && !this.asked) { this.st = "have"; return true; } try { await this.load(s.file(x)); return true; } catch (e) { this.say("update: "+e.message); this.st = "have"; this.asked = false; } } if (!heard) { this.asked = false; this.tell("net"); } return !!this.x; }
   async sum(f) { const h = createHash("sha256"); for await (const b of fs.createReadStream(f, { highWaterMark: 1 << 20 })) h.update(b); return h.digest("hex"); }
   /// a broken download goes on from where it stopped. The file gets its proper name only after its checksum has matched
   async load(url) { const { x } = this, part = path.join(this.dir, x.sha256.slice(0, 16)+".part"); fs.mkdirSync(this.dir, { recursive: true }); for (const n of fs.readdirSync(this.dir)) if (n.endsWith(".part") && path.join(this.dir, n) != part) fs.rmSync(path.join(this.dir, n), { force: true }); const size = f => { try { return fs.statSync(f).size; } catch { return 0; } };
@@ -38,5 +38,8 @@ export class Update {
   soon() { if (Date.now()-(this.haste ?? 0) < 300_000 || !this.auto()) return; this.haste = Date.now(); this.at = 0; this.once(); }
   /// the button of the person
   now() { if (this.st == "run") return; this.asked = true; if (this.st == "fail") this.st = ""; this.once(); }
-  get state() { return { v: this.x?.v ?? "", st: this.st, n: this.x && this.st == "load" ? Math.floor(100*this.got/this.x.bytes) : 0 }; }
+  /// the button "check now": asks at once and installs what is found, also when the tick is off. The answer is shown for two minutes, and only to a person who has pressed the button
+  look() { if (this.st == "run") return; this.pressed = true; this.see = "check"; this.seeAt = Date.now(); this.at = 0; this.now(); }
+  tell(x) { if (!this.pressed) return; this.pressed = false; this.see = x; this.seeAt = Date.now(); }
+  get state() { return { see: Date.now()-(this.seeAt ?? 0) < 120_000 ? this.see : "", v: this.x?.v ?? "", st: this.st, n: this.x && this.st == "load" ? Math.floor(100*this.got/this.x.bytes) : 0 }; }
 }
