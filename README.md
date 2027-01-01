@@ -49,7 +49,7 @@ The build puts in no dates and no random numbers. The same sources, the same Nod
 
 `node --experimental-import-meta-resolve app/build.mjs --card net.json`
 
-Take the sources of that very release, for example `git checkout v0.2.8`: newer sources give another sum. `net.json` is the card of the network, it is attached to the release. Take the official Node 24.24.0 for Windows and Blender 4.5.18 (its folder has the Python that goes into the installer; give the path to `blender.exe` in the variable `NODE_BLENDER`), and build the Python kit first, see `agent/README.md`.
+Take the sources of that very release, for example `git checkout v0.2.9`: newer sources give another sum. `net.json` is the card of the network, it is attached to the release. Take the official Node 24.24.0 for Windows and Blender 4.5.18 (its folder has the Python that goes into the installer; give the path to `blender.exe` in the variable `NODE_BLENDER`), and build the Python kit first, see `agent/README.md`.
 
 `app.json` in the release holds the same sum and the author's signature. The build prints two sums. The sum of the contents does not depend on how the file was compressed, compare it first.
 
