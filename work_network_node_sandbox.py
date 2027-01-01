@@ -34,8 +34,8 @@ class SandboxError(Exception): pass
 class SA(ctypes.Structure): _fields_ = [("sid", P), ("a", W.DWORD)]
 def need(x, t):
     if not x: raise SandboxError(f"{t}: {ctypes.WinError(ctypes.get_last_error())}")
-def grant(path, sid, what):
-    r = subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "icacls.exe"), path, "/grant", f"*{sid}:(OI)(CI){what}", "/Q"], capture_output=True, creationflags=0x08000000)
+def grant(path, sid, what, *more):
+    r = subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "icacls.exe"), path, "/grant", *(f"*{x}:(OI)(CI){what}" for x in (sid, *more)), "/Q"], capture_output=True, creationflags=0x08000000)
     if r.returncode: raise SandboxError(f"could not open the folder {path} for the room")
 def allow_program(folder):
     """Once: locked programs may READ the Blender folder. It contains only Blender itself.
@@ -45,8 +45,14 @@ def allow_program(folder):
     try: done = open(m, encoding="utf-8").read() == here
     except OSError: done = False
     if not done:
-        grant(folder, PKG, "RX"); grant(folder, "S-1-5-32-545", "RX")
+        grant(folder, PKG, "RX", "S-1-5-32-545")      # both by one command: several rooms may start at the same moment, and one must not erase what another has written
         with open(m, "w", encoding="utf-8") as f: f.write(here)
+
+def repair(folder):
+    """The mark says that the folder is open, and yet a locked program cannot read it: the files have brought other permissions with them or somebody has changed them. All permissions inside are made anew."""
+    try: os.remove(os.path.join(folder, ".sandbox_ok2"))
+    except OSError: pass
+    subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "icacls.exe"), folder, "/reset", "/T", "/C", "/Q"], capture_output=True, creationflags=0x08000000); allow_program(folder)
 
 def text_sid(sid):
     t = W.LPWSTR(); need(A.ConvertSidToStringSidW(sid, ctypes.byref(t)), "number"); v = t.value; K.LocalFree(ctypes.cast(t, P)); return v
