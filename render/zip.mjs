@@ -1,0 +1,7 @@
+import { deflateRawSync } from "zlib";
+// an archive. Without compression by default: the frames are already compressed
+const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ c >>> 8; return ~c >>> 0; };
+/// L: [[name, () => Buffer]]. Writes to the stream one file at a time, memory does not grow
+export async function zip(out, L, small = false) { const C = []; let at = 0; const put = async b => { at += b.length; if (!out.write(b)) await new Promise((k, no) => { out.once("drain", k); out.once("close", () => no(Error("закрыли"))); }); };
+  for (const [name, f] of L) { const b = f(), z = small ? deflateRawSync(b, { level: 9 }) : b, n = Buffer.from(name), h = Buffer.alloc(26); h.writeUInt16LE(20, 0); h.writeUInt16LE(0x800, 2); if (small) h.writeUInt16LE(8, 4); h.writeUInt32LE(0x21, 6); h.writeUInt32LE(crc(b), 10); h.writeUInt32LE(z.length, 14); h.writeUInt32LE(b.length, 18); h.writeUInt16LE(n.length, 22); C.push([h, n, at]); await put(Buffer.concat([Buffer.from([80, 75, 3, 4]), h, n])); await put(z); }
+  const start = at; for (const [h, n, p] of C) { const t = Buffer.alloc(14); t.writeUInt32LE(p, 10); await put(Buffer.concat([Buffer.from([80, 75, 1, 2, 20, 0]), h, t, n])); } const e = Buffer.alloc(22); e.set([80, 75, 5, 6]); e.writeUInt16LE(C.length, 8); e.writeUInt16LE(C.length, 10); e.writeUInt32LE(at-start, 12); e.writeUInt32LE(start, 16); await put(e); out.end(); }

@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+id = "worknet_render"
+version = "1.0.0"
+name = "MechaNet Render"
+tagline = "Send a Cycles scene to other people's graphics cards"
+maintainer = "MechaNet"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Render"]
+
+[permissions]
+network = "Send the scene to the site, get the price and the frames"
+files = "Pack a copy of the scene and save the finished frames"

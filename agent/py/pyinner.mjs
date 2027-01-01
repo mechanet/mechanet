@@ -1,0 +1,67 @@
+// §74: Python INSIDE the locked room. node pyinner.mjs <kit> <job> <answer> [log]. Before the stranger's text runs, the clock and randomness are made the same for everybody, and then every door from Python to the outside is closed except those in OPEN.
+import fs from "fs"; import { pathToFileURL } from "url"; import { Worker, isMainThread } from "worker_threads";
+// a separate thread with a large stack: Python's own limit, the same for everybody, must act before the stack of this computer does
+if (isMainThread) await new Promise(() => { process.env.TZ = "UTC"; new Date().getTimezoneOffset(); const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), resourceLimits: { stackSizeMb: 900, maxOldGenerationSizeMb: 512 } }); w.on("error", e => { console.error(e.message); process.exit(3); }); w.on("exit", c => process.exit(c)); });
+ const [kit, src, dst, log] = process.argv.slice(2), j = JSON.parse(fs.readFileSync(src)), TESTS = j.lang == "tests", N = TESTS || j.make ? 1 : j.rows.length, NOW = 1_800_000_000_000, note = {};
+// doors that stay open: files in Python's own memory, the frozen clock, computed randomness, memory up to the limit
+const OPEN = new Set("fd_close fd_read fd_write fd_seek fd_fdstat_get fd_pread fd_pwrite __syscall_openat __syscall_stat64 __syscall_fstat64 __syscall_lstat64 __syscall_newfstatat __syscall_getdents64 __syscall_getcwd __syscall_fcntl64 __syscall_ioctl clock_time_get clock_res_get emscripten_get_now emscripten_date_now random_get emscripten_resize_heap emscripten_get_heap_max _gmtime_js _timegm_js _localtime_js _mktime_js _PyEM_TrampolineCall_JS".split(" ")), HEAP = 512*2**20;
+// tests write files: folders, names and rights in Python's own memory are open for them too. A closed door answers "not supported" there, so that one test fails and not the whole piece
+if (TESTS) for (const n of "mkdirat unlinkat rmdir renameat chdir fchdir faccessat ftruncate64 truncate64 chmod fchmod fchmodat fchmodat2 utimensat readlinkat symlinkat dup dup3 statfs64 fstatfs64 fdatasync fallocate".split(" ")) OPEN.add("__syscall_"+n); if (TESTS) OPEN.add("fd_sync");
+const SOFT = { getaddrinfo: -4, getnameinfo: -4, getprotobyname: 0, _mmap_js: -52, _munmap_js: -52, _msync_js: -52, _setitimer_js: -52, _emscripten_system: 32512, ffi_closure_alloc_js: 0, __syscall_getuid32_js: 0, __syscall_umask_js: 18, _try_fcntl64: 0, _try_shutdown: 0 }; const REAL = {}; let saved = null, sealed = false, dead = null, mem = null, seed = 1, M = null; const fuels = [], pay = c => { for (const f of fuels) f.value -= c; }, big = (a, v) => new DataView(mem.buffer).setBigUint64(a >>> 0, v, true), FAKE = {
+  clock_time_get: (id, prec, at) => (big(at, BigInt(NOW)*1_000_000n), 0), clock_res_get: (id, at) => (big(at, 1_000_000n), 0), emscripten_get_now: () => 0, emscripten_date_now: () => NOW, emscripten_get_heap_max: () => HEAP, _localtime_js: (...a) => REAL._gmtime_js(...a), _mktime_js: (...a) => REAL._timegm_js(...a), _tzset_js: (zone, day, a, b) => { const v = new DataView(mem.buffer); v.setUint32(zone >>> 0, 0, true); v.setInt32(day >>> 0, 0, true); for (const p of [a, b]) new Uint8Array(mem.buffer, p >>> 0, 4).set([85, 84, 67, 0]); },
+  random_get: (at, n) => { const b = new Uint8Array(mem.buffer, at >>> 0, n >>> 0); for (let i = 0; i < b.length; i++) { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d)+0x6D2B79F5 | 0; b[i] = seed >>> 24; } return 0; },
+  emscripten_resize_heap: n => { n = n >>> 0; const have = mem.buffer.byteLength; if (n > HEAP) return 0; const want = Math.min(HEAP, Math.max(n, have+Math.min(have/5, 96*2**20))); try { mem.grow(Math.ceil((want-have)/65536)); } catch { die("the computer ran out of memory"); } M._emscripten_notify_memory_growth?.(0); return 1; } };
+function die(why) { dead ??= why; for (const f of fuels) f.value = -1n; throw Error(why); }
+const seen = new WeakSet(), wrap = (name, f) => { if (typeof f != "function" || seen.has(f) || /^\d+$/.test(f.name)) return f; REAL[name] ??= f; const g = (...a) => { if (!sealed) return (FAKE[name] ?? f)(...a); if (TESTS && !dead && !OPEN.has(name) && (name.startsWith("__syscall_") || Object.hasOwn(SOFT, name))) { pay(3000n); return SOFT[name] ?? -52; } if (dead || !OPEN.has(name)) die("the program asks for something the room does not have: "+name); if (name != "_PyEM_TrampolineCall_JS") pay(3000n); return (FAKE[name] ?? f)(...a); }; seen.add(g); Object.assign(g, f); return g; };
+const guard = I => { for (const m of Object.keys(I)) { if (m == "sentinel" || /^GOT/.test(m)) continue; const o = I[m]; if (o && Object.getPrototypeOf(o) === Object.prototype && Object.isExtensible(o)) for (const k of Object.keys(o)) o[k] = wrap(k, o[k]); } return I; };
+const open = i => { const e = { ...i.exports }; if (e.__fuel) { fuels.push(e.__fuel); delete e.__fuel; } if (e.memory) { mem = e.memory; const more = saved ? Math.floor(saved.length/65536)-mem.buffer.byteLength/65536 : 0; if (more > 0) mem.grow(more); /* the saved memory may be larger than the first one of the engine */ } return { exports: e }; };
+// the same world for everybody: the clock stands still, randomness is computed, language and time do not come from this computer
+const RD = Date; globalThis.Date = class extends RD { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } }; performance.now = () => 0; Math.random = () => .5; for (const [k, v] of [["version", "v0"], ["versions", { node: "0" }], ["platform", "linux"], ["arch", "x64"]]) Object.defineProperty(process, k, { value: v, configurable: true }); process.binding = () => ({ fs: fs.constants }); process.argv = ["node", "python"]; process.env = { TZ: "UTC" }; Object.defineProperty(globalThis, "navigator", { value: undefined, configurable: true, writable: true });
+for (const k of ["Suspending", "promising", "Function"]) delete WebAssembly[k]; const RI = WebAssembly.Instance, RT = WebAssembly.instantiate, proxies = new WeakMap();
+const sides = I => { for (const k of Object.keys(I ?? {})) { const o = I[k]; if (k != "env" || !o || Object.getPrototypeOf(o) === Object.prototype) continue; I = { ...I, [k]: new Proxy(o, { get: (t, p) => { const v = t[p]; if (typeof v != "function" || seen.has(v) || /^\d+$/.test(v.name)) return v; if (!proxies.has(v)) proxies.set(v, wrap(String(p), v)); return proxies.get(v); } }) }; } return I; };
+WebAssembly.Instance = function (m, I) { return open(new RI(m, sides(guard(I ?? {})))); }; WebAssembly.instantiate = async (m, I) => { const r = await RT(m, sides(guard(I ?? {}))); return r.instance ? { module: r.module, instance: open(r.instance) } : open(r); };
+const u8 = b => new Uint8Array(b), T0 = process.hrtime.bigint(), at = () => Number(process.hrtime.bigint()-T0)/1e9;
+// §173: Python is started once, when the kit is built (j.make), and its memory is saved. A room takes the ready memory: half a second instead of five. The memory is a part of the kit, so it is the same for everybody
+// pytest is a part of the kit too and is already loaded in the second memory. Whoever sends a pytest of their own in the ZIP gets that one (the names of files are written in a ZIP as they are)
+const PT = j.make == "pytest" || TESTS && j.runner == "pytest" && !Buffer.from(j.zip, "base64").includes("pytest/__init__.py"), SITE = "/lib/python3.14/site-packages"; if (!j.make) saved = fs.readFileSync(kit+(PT ? "/memory_pytest.bin" : "/memory.bin"));
+const { loadPyodide } = await import(pathToFileURL(kit+"/pyodide.mjs")), py = await loadPyodide({ indexURL: kit+"/", stdout: () => {}, stderr: () => {}, ...(j.make ? { _makeSnapshot: true } : { _loadSnapshot: saved }), env: { PYTHONHASHSEED: "0", HOME: "/home/pyodide", LANG: "C.UTF-8", TZ: "UTC" } }); M = py._module; py.setStdin({ stdin: () => null }); for (const d of ["stdin", "tty", "tty1", "random", "urandom"]) try { py.FS.unlink("/dev/"+d); } catch {}      // behind them are the real keyboard and the real randomness
+note.start = at(); const USUAL = "import math, random, statistics, itertools, functools, collections, heapq, bisect, json, re, decimal, fractions, datetime, struct, array, operator, zlib, traceback, unittest, unittest.mock, zipfile, io, os, time, shutil, tempfile, contextlib, inspect, importlib, ctypes";
+if (PT) py.unpackArchive(u8(fs.readFileSync(kit+"/pytest.zip")), "zip", { extractDir: SITE });
+if (j.make) { py.runPython(USUAL+(PT ? "; importlib.invalidate_caches(); import pytest, _pytest.config; [importlib.import_module('_pytest.'+n) for n in _pytest.config.default_plugins]" : "")); fs.writeFileSync(dst, py.makeMemorySnapshot()); process.exit(0); }
+const np = TESTS ? !!j.numpy : /\bnumpy\b/.test(j.source); if (np) { py.unpackArchive(u8(fs.readFileSync(kit+"/numpy.zip")), "zip", { extractDir: SITE }); py.runPython("import importlib; importlib.invalidate_caches(); import numpy, numpy.random, numpy.linalg, numpy.fft"); } py.runPython(USUAL); note.numpy = at();
+const F = py.FS;
+// files live in the memory of this computer, not of Python: one limit for everybody, otherwise a file with a hole of 20 GB would bring down the weaker computers only
+{ const m = F.filesystems.MEMFS, DISK = 128*2**20, file = m.ops_table.file.stream, write = file.write, cut = m.resizeFileStorage; let used = 0; const size = n => n.contents?.length ?? 0, count = (n, to, f) => { if (to > size(n) && used+to-size(n) > DISK) throw new F.ErrnoError(51); const was = size(n), r = f(); used += Math.max(0, size(n)-was); return r; };
+  file.write = (s, b, o, n, at, own) => count(s.node, at+n, () => write(s, b, o, n, at, own)); m.resizeFileStorage = (n, to) => count(n, to, () => cut.call(m, n, to)); }
+if (TESTS) { F.writeFile("/job.zip", u8(Buffer.from(j.zip, "base64"))); F.writeFile("/job.json", JSON.stringify({ units: j.units, paths: j.paths ?? ["."], runner: j.runner, most: j.most })); F.writeFile("/go.py", fs.readFileSync(new URL("pytests.py", import.meta.url), "utf8")); } else {
+const w = j.rows[0].length, X = new Float64Array(N*w); j.rows.forEach((r, i) => X.set(r, i*w)); F.writeFile("/job.py", j.source); F.writeFile("/rows", new Uint8Array(X.buffer)); if (j.data) F.writeFile("/data", u8(Buffer.from(j.data.b64, "base64")));
+F.writeFile("/go.py", `
+import array, struct, random, zlib, traceback
+def go():
+    n, w, np = ${N}, ${w}, ${np ? "__import__('numpy')" : "None"}; X = array.array("d", open("/rows", "rb").read()); ns = {"__name__": "job"}; out, err = open("/out", "wb", 0), open("/err", "wb", 0); pack = struct.pack
+    shape = ${j.data ? `(${+j.data.rows}, ${+j.data.cols})` : "None"}
+    if shape:
+        b = open("/data", "rb").read()
+        if np: ns["data"] = np.frombuffer(b).reshape(shape)
+        else: d = array.array("d", b).tolist(); ns["data"] = [d[i*shape[1]:(i+1)*shape[1]] for i in range(shape[0])]
+    try: exec(compile(open("/job.py", encoding="utf-8").read(), "job.py", "exec"), ns); run = ns["run"]
+    except BaseException: err.write(traceback.format_exc()[-1500:].encode()); return
+    for i in range(n):
+        r = X[i*w:i*w+w]; s = zlib.crc32(r.tobytes()); random.seed(s)
+        if np: np.random.seed(s)
+        try:
+            v = run(*[int(x) if x == x//1 and abs(x) < 9e15 else x for x in r]); v = list(v) if isinstance(v, (tuple, list)) or (np and isinstance(v, np.ndarray)) else [v]
+            if not 0 < len(v) < 4: raise ValueError("run must return from one to three numbers")
+            v = [float(x) for x in v]; o = pack("<4d", len(v), *v, *[0.0]*(3-len(v)))
+        except Exception:
+            if not i: err.write(traceback.format_exc()[-1500:].encode())
+            o = pack("<4d", 0, float("nan"), float("nan"), float("nan"))
+        out.write(o)
+go()
+`); }
+const text = "exec(compile(open('/go.py', encoding='utf-8').read(), 'go', 'exec'), {})", size = text.length+1, P = M._malloc(size); new Uint8Array(mem.buffer, P, size).set(Buffer.from(text+"\0")); if (process.env.WORKNET_HASH || log) { const { createHash } = await import("crypto"); note.memory = createHash("sha256").update(new Uint8Array(mem.buffer)).digest("hex").slice(0, 16); }
+const t1 = at(); for (const f of fuels) f.value = BigInt(j.steps)*BigInt(N); sealed = true; try { M._PyRun_SimpleString(P); } catch (e) { dead ??= /unreachable/.test(e.message) ? "out of steps" : TESTS ? "Python crashed" : "Python crashed: "+e.message; } sealed = false; note.run = at()-t1; note.dead = dead; note.used = fuels.reduce((a, f) => a+Number(BigInt(j.steps)*BigInt(N)-(f.value < 0n ? 0n : f.value)), 0);
+if (dead && /of memory|call stack/.test(dead)) { console.error(dead); process.exit(3); }      // this computer is to blame, not the program: there is no answer, the piece goes to somebody else
+if (TESTS) { const b = F.analyzePath("/out").exists ? Buffer.from(F.readFile("/out")).subarray(0, j.most-300) : Buffer.alloc(0); fs.writeFileSync(dst, Buffer.concat([b, Buffer.from(dead ? JSON.stringify(["", "stopped", dead.slice(0, 200)])+"\n" : "")])); if (log) fs.writeFileSync(log, JSON.stringify(note)); process.exit(0); }
+const got = F.analyzePath("/out").exists ? F.readFile("/out") : new Uint8Array(0), D = new Float64Array(got.slice(0, Math.floor(got.length/32)*32).buffer), out = new Float64Array(N*3); note.outputs = D[0]; for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) { const v = i*4 < D.length ? D[i*4+1+k] : NaN; out[i*3+k] = v === v ? v : NaN; }
+fs.writeFileSync(dst, Buffer.from(out.buffer)); if (log) { note.err = F.analyzePath("/err").exists ? Buffer.from(F.readFile("/err")).toString() : ""; fs.writeFileSync(log, JSON.stringify(note)); } process.exit(0);

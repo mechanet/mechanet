@@ -1,0 +1,10 @@
+# Network of workers: computing for programs (trial, the money is not real)
+One function over thousands of independent rows: Python with numpy (def run) or the fast language (function run). Or the tests of a Python program: every test file goes to another computer. The easiest way is the program mcp.mjs (MCP standard): network_info, price_job, start_job, job_status, get_result, complain, check_network; the tests of a program need only one: run_tests.
+Directly:
+POST /quote {"source": text, "rows": [[numbers], ...], "steps": step limit per row, for Python also "lang": "py" and "kit": fingerprint of the kit} -> terms of the order and the price. Starts nothing. For tests of a program: POST /quote {"lang": "tests", "kit", "zip": base64, "pieces": [[test files], ...], "runner": "unittest", "steps", "most"}; agent/suite.mjs makes it from a folder.
+/quote/double - two workers compute every piece.
+POST /send {"data", "end", "v", "r", "s"} -> the site sends the signed command of your wallet and pays the network fee.
+GET /order/<number>, GET /result/<number>/<piece> -> progress, and answers signed by the worker; compare their place in the worker's report with the contract.
+Other people's computers see the text and the numbers. Every order costs money.
+GET /passport (text) or /passport.json -> passport of the network: status, what it is not good for, prices against clouds, fingerprints of the programs, live numbers from the contract. GET /code/Bits, /code/Purse -> the program stored in the blockchain.
+One-minute self-check, free: node agent/verify.mjs or the check_network tool. We wrote it ourselves: read it first.

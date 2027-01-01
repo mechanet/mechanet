@@ -1,0 +1,8 @@
+// An outside look: does the contract hold exactly as much money as it owes to everybody. Reads only the blockchain
+import { Remote } from "./rpc.mjs";
+/// what the contract owes: deposits, balances, the money for checks, unfinished orders of both kinds, reports and complaints of small pieces that are not over yet
+export async function audit(net, ids) { const R = new Remote(net), one = (f, a, c) => R.view(f, a, c).then(r => r[0]), have = () => one("balanceOf", [BigInt(net.work)], "Coin");
+  for (let i = 0; ; i++) { await R.follow(); const b0 = R.n, h0 = await have(); let owe = 0n; for (let k = Number(await one("count", [], "Kinds")); k--;) owe += (await R.view("books", [k])).slice(0, 2).reduce((a, x) => a+x, 0n); for (const id of new Set([...ids, BigInt(net.owner), BigInt(net.hub)])) owe += await one("cash", [id])+(await R.get("men", id)).dep+(await R.get("sites", id)).dep;
+    const n = Number((await R.view("count"))[1]); for (let o = 0; o < n; o++) { const O = await R.get("orders", o); owe += O.cash+O.bail; }
+    const [, o, r, c] = (await R.view("count", [], "Bits")).map(Number); for (let k = 0; k < o; k++) { const O = await R.bit("orders", k); if (!O.shut) owe += BigInt(O.n-Math.min(O.used, O.n))*O.price; } for (let k = 0; k < r; k++) { const x = await R.bit("reports", k); if (![7, 9].includes(x.st)) owe += x.sum; } for (let k = 0; k < c; k++) { const x = await R.bit("cases", k); if (x.st != 4 && x.kind) owe += await R.least((await R.bit("orders", x.o)).job)/100n; }
+    if (h0 == owe && await have() == h0) return { ok: true, have: h0 }; if (i == 5) return { ok: false, have: h0, owe, b0 }; await new Promise(k => setTimeout(k, 400)); } }      // somebody might have paid between two readings: look again

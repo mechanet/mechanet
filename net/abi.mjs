@@ -1,0 +1,8 @@
+// Function selectors for programs without a compiler. node abi.mjs write; without "write" it only compares
+import fs from "fs"; import { build } from "../evm/build.mjs"; const A = build(), o = {}; for (const c of ["Work", "Court", "Desk", "Dollar", "Hub", "Till", "Trader", "Coin", "Kinds", "Bits", "BitCourt", "Purse"]) { const n = { Court: "Work", Desk: "Work", BitCourt: "Bits" }[c] ?? c; o[n] = { ...o[n], ...A[c].evm.methodIdentifiers }; }
+const f = new URL("abi.json", import.meta.url), s = JSON.stringify(o, null, 1)+"\n"; if (process.argv[2] == "write") fs.writeFileSync(f, s); const same = fs.existsSync(f) && fs.readFileSync(f, "utf8").replaceAll("\r\n", "\n") == s; 
+// the balance contract is published by the owner's program (home.mjs), which has no compiler
+const pf = new URL("purse.json", import.meta.url), code = JSON.stringify({ code: A.Purse.evm.bytecode.object })+"\n"; if (process.argv[2] == "write") fs.writeFileSync(pf, code); if (!fs.existsSync(pf) || fs.readFileSync(pf, "utf8").trim() != code.trim()) { console.log("purse.json: OUT OF DATE, run node abi.mjs write"); process.exit(1); }
+// the agent's program is one file without a compiler, its commands are written by hand: compare them with the contract too
+const mine = [...fs.readFileSync(new URL("../agent/mcp.mjs", import.meta.url), "utf8").match(/const SIG = \{(.*?)\}, H/s)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]), lost = mine.filter(x => !(x in A.Purse.evm.methodIdentifiers)); if (!mine.length || lost.length) { console.log("abi: commands of agent/mcp.mjs that the contract does not have: "+(lost.join(", ") || "none were found in the file")); process.exit(1); }
+console.log(same ? "abi: matches the contracts" : "abi: OUT OF DATE, run node abi.mjs write"); process.exit(same ? 0 : 1);

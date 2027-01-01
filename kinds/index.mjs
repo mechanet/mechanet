@@ -1,0 +1,9 @@
+// §96: KINDS OF WORK FOR PROGRAMS. One file in this folder is one kind; whoever writes a new one adds a file here and a rule to the registry in the blockchain (Kinds.add). Nothing else has to be changed: neither the contract nor the worker nor the site. How to do it: README.md
+import { START, pack } from "../evm/rules.mjs"; import { keccak, big } from "../evm/sheets.mjs"; import blender from "./blender.mjs"; import language from "./language.mjs"; import python from "./python.mjs"; import wasm from "./wasm.mjs"; import tests from "./tests.mjs";
+export const KINDS = Object.fromEntries([blender, language, python, wasm, tests].map(k => [k.name, k])), print = t => big(keccak(new TextEncoder().encode(t.replaceAll("\r\n", "\n"))));
+/// the checkboxes of the worker's window: one of them may switch on several kinds
+export const GROUPS = Object.values(KINDS).reduce((G, k) => { (G[k.group] ??= []).push(k.name); return G; }, {});
+/// names from an option: "language,python"; "all" - everything that exists
+export const pick = s => (s == "all" ? Object.keys(KINDS) : s.split(",").map(x => x.trim()).filter(Boolean)).map(n => { if (!Object.hasOwn(KINDS, n)) throw Error(`no such kind of work: ${n}; known: ${Object.keys(KINDS).join(", ")}`); return KINDS[n]; });
+/// the number of a kind in this blockchain. The first kinds have constant numbers; the others are found by the fingerprint of the description together with the rule, so nobody can slip in another rule under a known name. null - not added yet
+export async function number(kind, R) { if (kind.id !== undefined) return kind.id; const want = print(kind.about), rule = pack(R.net?.dep ? { ...kind.rule, dep: R.net.dep } : kind.rule); for (const k of await R.kinds()) if (k.about == want && k.rule == rule && !k.gate) return k.id; return null; }

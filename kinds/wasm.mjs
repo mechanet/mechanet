@@ -1,0 +1,12 @@
+import { randomInt } from "crypto"; import { prepare } from "../agent/py/wasm.mjs"; import { EXACT } from "../evm/rules.mjs"; const b64 = s => typeof s == "string" && /^[A-Za-z0-9+/]*={0,2}$/.test(s), ok = new Map();
+/// any program as WebAssembly (§96). Not one of the first kinds: it is added to a living network like a kind of any other developer, and every program finds its number in the blockchain by the fingerprint of this text and by the rule
+export default { name: "wasm", engine: "bits", group: "calc", rule: EXACT,
+  about: `Any program as WebAssembly, version 1.
+Order: JSON {"program": base64 of the .wasm file, "inputs": [base64, ...], "steps": limit of steps for one input, "most": the longest answer in bytes}.
+One piece is one input. The program has no imports and exports memory, alloc(i32 size) -> i32 address, run(i32 address, i32 size) -> i64 (address << 32 | size of the answer).
+Memory up to 256 MB, no threads, no relaxed SIMD. A step is one turn of a loop or one call, as counted by agent/py/meter.mjs.
+Answer: byte 0 and the bytes of the program, or a single byte 1 if the program stopped by itself, ran out of steps or answered with more than "most" bytes.
+Fingerprint of an answer: keccak256 of these bytes. The answer must not depend on the bits inside a NaN.`,
+  check(j) { if (!b64(j.program) || !j.program) throw Error("program: base64 of a .wasm file"); if (!Array.isArray(j.inputs) || !j.inputs.length || j.inputs.length > 20_000 || !j.inputs.every(b64)) throw Error("inputs: from 1 to 20,000 rows of bytes in base64"); if (!Number.isInteger(j.steps) || j.steps < 1 || j.steps > 1e12) throw Error("steps: from 1 to 1e12"); if (!Number.isInteger(j.most) || j.most < 1 || j.most > 4 << 20) throw Error("most: from 1 byte to 4 MB"); if (!ok.has(j.program)) { prepare(Buffer.from(j.program, "base64")); if (ok.size > 20) ok.clear(); ok.set(j.program, 1); } },
+  pieces: j => j.inputs.length, ask: (j, i) => ({ job: JSON.stringify({ program: j.program, input: j.inputs[i], steps: j.steps, most: j.most }), wasm: true, most: j.most+1 }), size: () => null,
+  async plan(j, go, piece) { const n = Math.min(4, j.inputs.length), T = []; for (let i = 0; i < n; i++) T.push((await go(this.ask(j, randomInt(j.inputs.length)))).sec); const sec = T.reduce((a, x) => a+x, 0)/n; if (Math.max(...T) > piece*5) throw Error(`one input takes ${Math.round(Math.max(...T))} s, make the inputs smaller: up to ${piece} s each`); return { add: {}, sec, wait: 0 }; } };

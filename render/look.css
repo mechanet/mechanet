@@ -1,0 +1,6 @@
+:root{--bg:#eef1f3;--card:#fff;--ink:#10212b;--mute:#566771;--line:#d3dade;--acc:#0f4c68;--on:#fff;--ok:#23744a;--bad:#b3261e;--warn:#8a5a00;--wait:#dfe5e8;--night:#0c1a22;--brass:#d9a441;--head:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a21;--card:#17262f;--ink:#e6edf0;--mute:#9db0ba;--line:#2a3d48;--acc:#8cc7e0;--on:#0c1a22;--ok:#5fbf86;--bad:#f2796f;--warn:#e0a94a;--wait:#243640}}
+.top{background:var(--night);color:#e6edf0}.top div{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center}
+.top a{color:inherit;text-decoration:none;font-size:15px;padding:4px 0;border-bottom:2px solid transparent}.top a:hover,.top a[aria-current]{border-color:var(--brass)}.top .logo{font:600 21px/1 var(--head);display:flex;gap:9px;align-items:center;margin-right:auto;border:0}.top svg{display:block}
+.top a:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+.mail{font:inherit;font-weight:600;color:var(--acc);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}.mail:focus-visible{outline:3px solid var(--brass);outline-offset:3px}.mailed{overflow-wrap:anywhere}

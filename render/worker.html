@@ -1,0 +1,36 @@
+<!doctype html><html lang="{{lang}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{j.title}} - MechaNet</title><meta name="description" content="{{j.about}}">{{links}}
+<style>
+{{look}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:36px 20px 64px}main>*{max-width:760px}h1,h2{font-family:var(--head);font-weight:600}h1{font-size:34px;line-height:1.15;margin:0 0 6px}h2{font-size:20px;margin:0 0 6px}p{margin:6px 0}.mute{color:var(--mute);font-size:14px}a{color:var(--acc)}
+footer{border-top:1px solid var(--line)}nav{max-width:1120px;margin:0 auto;padding:20px 20px 28px;font-size:14.5px;display:flex;flex-wrap:wrap;gap:6px 16px}nav a[aria-current]{color:var(--ink);text-decoration:none;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px;margin:16px 0}.acts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}code{overflow-wrap:anywhere;font-size:13px}ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--acc);border-radius:4px;background:var(--acc);color:var(--on);padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}button.soft{background:none;color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+input{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}#msg{color:var(--bad);font-weight:600}
+</style>
+{{site}}
+<main><h1>{{j.title}}</h1><p>{{j.about}}</p><p class="mute" id="trial" hidden>{{c.trial}}</p>
+<section class="card"><h2>{{j.get}}</h2><ol><li>{{j.s1}}</li><li>{{j.s2}}</li><li>{{j.s3}}</li></ol><p class="mute">{{j.need}}</p>
+<div class="acts"><a class="btn" id="get" href="https://github.com/mechanet/mechanet/releases/latest/download/MechaNetSetup.exe" hidden>{{j.down}}</a><span class="mute" id="size"></span></div><p id="none" hidden>{{j.none}}</p>
+<div id="care" hidden><p class="mute">{{j.warn}}</p><p class="mute">{{j.sum}} <code id="sum"></code></p><p class="mute"><a id="mirror">{{j.mirror}}</a></p></div><p class="mute">{{j.net}} <code id="home"></code></p></section>
+<section class="card" id="lost"><h2>{{j.lost}}</h2><p>{{j.losthow}}</p><p class="mute">{{j.lostfix}}</p>
+<div class="acts"><button id="link">{{j.connect}}</button><code id="me"></code></div>
+<form id="f" hidden><p><label for="who">{{j.who}}</label></p><input id="who" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="60"><p class="mute">{{j.whohint}}</p><div class="acts"><button class="soft">{{j.find}}</button></div></form>
+<p id="msg" role="alert"></p><p id="busy" role="status" hidden></p><div id="out"></div></section></main><footer><nav>{{menu}} {{mail}} {{code}}</nav></footer>
+<script type="application/json" id="data">{{data}}</script>
+<script type="importmap">{"imports":{"@noble/hashes/":"/evm/node_modules/@noble/hashes/"}}</script>
+<script type="module">
+import{translator}from'/ui.js';import{Own,Outer,Visitor,Lost,Bad}from'/pay.js';
+const $=q=>document.getElementById(q),D=JSON.parse($('data').textContent),t=translator(D.lang,D.texts,{...D.english,...(D.lang=='en'?D.texts:{})}),el=(q,c,x)=>{const e=document.createElement(q);if(c)e.className=c;if(x!=null)e.textContent=x;return e},say=x=>$('msg').textContent=x||'',words=e=>e instanceof Bad?t('e.'+e.e,e.args):t('e.crash',{x:String(e.message??e).slice(0,120)}),day=s=>new Date(s*1000).toLocaleString(D.lang,{dateStyle:'long',timeStyle:'short'});
+const step=(k,i,n)=>{$('busy').hidden=!k;if(k)$('busy').textContent=t('c.'+k,{i,n})},V=new Visitor(null,{step});let L=null;$('home').textContent=location.origin+'/';
+const run=(b,f)=>async e=>{e?.preventDefault?.();if(b.disabled)return;b.disabled=true;say('');try{await f()}catch(x){say(words(x))}b.disabled=false};
+V.look().then(S=>{$('trial').hidden=!S.net.play},()=>{});
+fetch('/setup.json').then(r=>r.json()).then(x=>{const has=!!x.file&&x.file.startsWith('/get/');$('get').hidden=!has;$('none').hidden=has;$('care').hidden=!has;if(has){/* browsers trust GitHub more than a young site; the very version whose sum is shown below */if(/^\d+\.\d+\.\d+$/.test(x.v))$('get').href='https://github.com/mechanet/mechanet/releases/download/v'+x.v+'/MechaNetSetup.exe';$('mirror').href=x.file;$('size').textContent=t('j.size',{n:Math.round(x.bytes/2**20)});$('sum').textContent=x.sha256}},()=>{$('none').hidden=false});
+// on the home trial there is no outside wallet: the play wallet of this browser stands for it
+$('link').onclick=run($('link'),async()=>{await V.look();if(V.S.net.trial){if(!localStorage.wallet)localStorage.wallet=Own.make().key;V.wallet=new Own(localStorage.wallet)}else{if(!window.ethereum)throw new Bad('nowallet');V.wallet=await Outer.open(window.ethereum)}await V.enter();$('me').textContent=V.wallet.a;$('f').hidden=false;$('out').replaceChildren();$('who').focus()});
+window.ethereum?.on?.('accountsChanged',()=>{if(V.wallet?.auto===false){V.wallet=null;L=null;$('me').textContent='';$('f').hidden=true;$('out').replaceChildren()}});
+const act=(text,list)=>{const b=el('button',null,text);b.onclick=run(b,async()=>{try{await L.go(list)}finally{await L.look().then(draw,()=>{})}});return b};
+function draw(){const S=L.S,o=$('out');t.rate=V.S.rate;t.unit=V.S.net.play?'tMNET':'MNET';o.replaceChildren();for(const p of S.parts)o.append(el('p',null,t('j.'+p.name,{x:Number(p.dep)/1e6})+' '+(p.st=='wait'?t('j.st.wait',{d:day(p.until)}):t('j.st.'+p.st))));
+ if(!S.parts.length&&!S.calls.length)o.append(el('p',null,t('j.nothing')));const a=el('div','acts');if(S.ask.length)a.append(act(t('j.ask'),S.ask));if(S.calls.length)a.append(act(t('j.take',{x:Number(S.cash)/1e6}),S.calls));if(a.children.length)o.append(a,el('p','mute',t('j.fuel')))}
+$('f').onsubmit=run($('f').querySelector('button'),async()=>{$('out').replaceChildren();L=new Lost(V,$('who').value);await L.look();draw()});
+</script></html>

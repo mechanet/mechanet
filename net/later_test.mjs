@@ -1,0 +1,5 @@
+// the long answer in parts (util.mjs, later): a second. node later_test.mjs
+import { later, sleep } from "./util.mjs"; let bad = 0, n = 0; const ok = (t, x) => { if (!x) bad++; console.log((x ? "YES " : "NO  ")+t); }, L = later(60, 2), slow = (x, ms = 150) => async () => { n++; await sleep(ms); if (x instanceof Error) throw x; return x; };
+const a = await L("a", slow({ v: 1 })), b = await L("a", slow({ v: 2 })); ok("a slow answer: wait, wait", a.wait && b.wait); ok("then the answer; the work was done once", (await L("a", slow(0))).v == 1 && n == 1); ok("a quick one comes at once", (await L("b", slow({ v: 3 }, 1))).v == 3);
+await L("c", slow(Error("no"))); await sleep(120); ok("an error is told to whoever asks again", await L("c", slow(0)).then(() => false, e => e.message == "no")); await L("d", slow({})); await L("e", slow({})); ok("too many questions: refused", await L("f", slow({})).then(() => false, e => /too many/.test(e.message))); await sleep(200); ok("a finished answer nobody has fetched is still there", !(await L("d", slow({ wait: true }))).wait);
+console.log(bad ? "LONG ANSWERS: PROBLEMS "+bad : "long answers: all good"); process.exit(bad ? 1 : 0);

@@ -1,0 +1,45 @@
+{
+ "fingerprints": {
+  "files": {
+   "verify.mjs": "3cc64aaaa86e3faf567b5a993517fe049f89ffcdf17cf91dfed19574e3f55e83",
+   "passport.mjs": "978c5766e4a02f7a34732f69c45494ed70ee45fdd693a4e21fddd4326e0dc88e",
+   "mcp.mjs": "7cbb2fdd3f64004aa74e426efe378f34995fc5a94ccd886f6c2f4e762f7cf231",
+   "run_tests.mjs": "0596bdff50e9b304602c5c6e57ee159e886e554449c86babd00be8eadab41a5f",
+   "runs.mjs": "fe592cd5e62ab36cf27e11c2e06a3d91e2bf334dc9434f65122a433b3bbfa6fc",
+   "suite.mjs": "0512ffef8989fbbfea8db84412da5987d3d3bbe2a37d086c144fa5f8af4a6a57",
+   "pybox.mjs": "41ac8a8dbc9b2152dd9b8f802cb5f2158e4c990f6fcd721a420f259cf5981510",
+   "box.mjs": "dddf20d88328025c745e49a9a2d32e71ca31053897098856f7b50e6c8cc795b4",
+   "lang.mjs": "ef770502f5a15295052089f04809ae799ff9d7ec8a6092bd10d594cc759684ec",
+   "inner.mjs": "c872a81edc986cbdd23957d1af6ede57ba0cc690c1304a73dd811cfd052a375e",
+   "speed.mjs": "40cc218200bb896edbbe5181f0df61248c41ce8ed71b90929aca24682f7e6c10",
+   "room.py": "f298aa35b5e18cbf11ec10863d863985f6a4993717a77eb96619598842d648a7",
+   "py/kit.py": "14970926eb0e4952b502ba61e5aee921502f5a76d9eb6c24238936bf7a7fbae0",
+   "py/meter.mjs": "67fec1b8f09abf6c0b27675a3af4d62b14e7569ded80c08c992703cbae03bac0",
+   "py/pyinner.mjs": "504856e307a5cea6ba075ac30c76a02675e13e21b444339afd1121c19e8af555",
+   "py/pytests.py": "197ad5a716da67dfddb93696235b353f8a7e4387e4a82d8c9d2defaf1275448f",
+   "py/wasm.mjs": "321c9d74f62ca1567dcf19a26fcc9edccd61623aea5de9dea45c23a5404d92b2",
+   "py/wasminner.mjs": "f25b1f3eb2111462af662876e88723172dad22cf573fc2a30ef46cbb4b3ded83",
+   "../work_network_node_sandbox.py": "c7a5af48f8328f40a644d26e463729146201644ce68e0fd775186d33beab4424",
+   "../work_network_node_linux.py": "d9601a91fbf848a0c2f08402ae6576d7f4a0b2c3a1fe4c34c9c0ec389fc8d7ca",
+   "../evm/Kinds.sol": "c5794c3df94cb2591b6a731b09edb8f2fc82397377b20644412f445f1239cb5a",
+   "../evm/People.sol": "d5d8d3114433ae5de68ff96fe881c4df9605d0b67642bf38bf2b5ab4ee22dca2",
+   "../evm/Bits.sol": "3dd5043560af2be78a15109fe8464076417bf7ada8187ef8bbba531571995527",
+   "../evm/Purse.sol": "cc1c791f0743df4e8f2e5543410a4b557b9034960393a7bab291f955151cd02e",
+   "../evm/Work.sol": "4eec238855800eff684f5068e4df23c10ff5df583cfc94d6ff64f6a1c1c58486",
+   "../evm/Coin.sol": "bbd1e8a0a559ad11240b83419d5c3ad1ee1a0157a60796bb2c6bf78bd9c0c767"
+  },
+  "contracts": {
+   "Work": "8884a3a54c8018a3d08f96121ddcca8681cf630e975e603c91bd5ec9205d6d25",
+   "Court": "a54856807c4b8caa97c0f119335ffb713f44b63e90dbc89e9b214811b19b737f",
+   "Desk": "6da99c9638c5e204079b006bff73b8211d8a50f69121ee180c9302d9e88000ac",
+   "Bits": "2a26e7aa61d0bd62f968f2ca6bae5a5c62ffba0fb026c774a811b8dea9063bd2",
+   "BitCourt": "ca557fe84bf5d4c20589b5a1a56fca716097343f6b9690bc23d2ef369986b0d3",
+   "Purse": "1a701011b449c908c54303ac9cddcc4cd632d62bcf622d964c5d2aad9e487f67"
+  },
+  "python_kit": "0821cc01277f7b6e7ff842eb40b9ff0ee1b99e435d26da986dbb167b79335318",
+  "python_memory": {
+   "without_numpy": "4a3ce62166e54e22",
+   "with_numpy": "2de0ce537e5eae83"
+  }
+ }
+}

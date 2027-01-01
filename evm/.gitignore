@@ -1,0 +1,4 @@
+/node_modules/
+/out/
+/slither/*.sol
+/slither/out.json
