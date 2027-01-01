@@ -22,22 +22,22 @@
    "py/wasminner.mjs": "f25b1f3eb2111462af662876e88723172dad22cf573fc2a30ef46cbb4b3ded83",
    "../work_network_node_sandbox.py": "cea8ff1e4af85a3d493fcdbf84a072343af84cdfe2c040f4885394937c5d1551",
    "../work_network_node_linux.py": "d9601a91fbf848a0c2f08402ae6576d7f4a0b2c3a1fe4c34c9c0ec389fc8d7ca",
-   "../evm/Kinds.sol": "c5794c3df94cb2591b6a731b09edb8f2fc82397377b20644412f445f1239cb5a",
-   "../evm/People.sol": "d5d8d3114433ae5de68ff96fe881c4df9605d0b67642bf38bf2b5ab4ee22dca2",
-   "../evm/Bits.sol": "3dd5043560af2be78a15109fe8464076417bf7ada8187ef8bbba531571995527",
+   "../evm/Kinds.sol": "1c8dd3903fd00dd6e1c6d816846bf1c50737d23670d3f16c4de5fdcaa655d435",
+   "../evm/People.sol": "c6508722905094cb8efc1075816903d4d05bb94bae0cc5a6cd6a7cb2b04dd11f",
+   "../evm/Bits.sol": "a2022264ce3943339d0bdab0fef2c09cb6a680e503b41229fcf69871cfe26eb3",
    "../evm/Purse.sol": "cc1c791f0743df4e8f2e5543410a4b557b9034960393a7bab291f955151cd02e",
-   "../evm/Work.sol": "4eec238855800eff684f5068e4df23c10ff5df583cfc94d6ff64f6a1c1c58486",
-   "../evm/Coin.sol": "bbd1e8a0a559ad11240b83419d5c3ad1ee1a0157a60796bb2c6bf78bd9c0c767"
+   "../evm/Work.sol": "7d2d987633d36fa7b350ce2ee53ccd84b7d53e66a557632c2fc32cd03516c003",
+   "../evm/Coin.sol": "90d8184096b5db70a9a4933f31ae9cbfccf7e39e53f40f526c2f8eac1fc1299e"
   },
   "contracts": {
-   "Work": "8884a3a54c8018a3d08f96121ddcca8681cf630e975e603c91bd5ec9205d6d25",
-   "Court": "a54856807c4b8caa97c0f119335ffb713f44b63e90dbc89e9b214811b19b737f",
-   "Desk": "6da99c9638c5e204079b006bff73b8211d8a50f69121ee180c9302d9e88000ac",
-   "Bits": "2a26e7aa61d0bd62f968f2ca6bae5a5c62ffba0fb026c774a811b8dea9063bd2",
-   "BitCourt": "ca557fe84bf5d4c20589b5a1a56fca716097343f6b9690bc23d2ef369986b0d3",
+   "Work": "acc1c6ef90a6f887f0e2858f8dc0d370546567386da9fb940733f1065cf52967",
+   "Court": "1bb873307a405c4894d992db9b6b4f7024c871a6e103f2cdb900c0476a0f04a4",
+   "Desk": "0a23627c8d27b9e66f997a90fcbaddd97a2067dc7aadedb56a9ca6e2222403c1",
+   "Bits": "521bd5d2d2e91d69762b43b04ea97679f55f5833393211fde0b01905322d4daa",
+   "BitCourt": "3034a076288bfaa96c9f9f34695dafbf44605f7171612ab9d05c4459f362bf3b",
    "Purse": "1a701011b449c908c54303ac9cddcc4cd632d62bcf622d964c5d2aad9e487f67"
   },
-  "python_kit": "0821cc01277f7b6e7ff842eb40b9ff0ee1b99e435d26da986dbb167b79335318",
+  "python_kit": "6d9a592fb7fdfe7d255861cc0c5f7f810423836012e59839f038227bf8a91f40",
   "python_memory": {
    "without_numpy": "4a3ce62166e54e22",
    "with_numpy": "2de0ce537e5eae83"

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 // §72: SMALL PIECES, a trial contract. Exact computation: a correct answer has one fingerprint. The site hands out pieces without the blockchain, and a worker submits ONE report a day for all of their pieces.
 // §95: any kind of work whose correct answer is always the same to the last digit (Kinds.sol: tol 0, all 32 of 32). It works inside Work.sol, with its people and its money (People.sol); only orders, reports and cases are its own. Nobody outside has audited it: NOT fit for real money. There is no owner and there are no owner's commands.
-import {IKinds, ICoin, IHub} from "./Kinds.sol"; import {People} from "./People.sol";
+import {IKinds, ICoin, IHub, hashAt} from "./Kinds.sol"; import {People} from "./People.sol";
 
 /// SHARED: storage and what both halves do. Split into two contracts because one contract is limited to 24,576 bytes (§122), the same way as Work.sol
 abstract contract BitBase is People {
@@ -54,7 +54,7 @@ contract BitCourt is BitBase {
     function nofiles(uint256 o, uint32 k) external { Order storage O = orders[o]; need(msg.sender == O.who && !O.tried && !O.freed && k < O.n && O.used > 0 && (!O.shut || block.timestamp <= O.closed+QUIET), "no"); O.tried = true; O.open++; pull(JURY*jfee(O.job)); Case storage K = cases.push(); K.kind = FILES; K.o = uint32(o); K.k = k; K.who = O.site; relot(K); }
     // --- the court: five judges, up to 21 if they disagree
     function callJudges(uint256 id) external {
-        Case storage K = cases[id]; need(K.st == DRAW && block.number > K.at, "early"); bytes32 b = blockhash(K.at); if (b == 0) { relot(K); return; } Order storage O = orders[K.o]; uint old = K.J.length;
+        Case storage K = cases[id]; need(K.st == DRAW && block.number > K.at, "early"); bytes32 b = hashAt(K.at); if (b == 0) { relot(K); return; } Order storage O = orders[K.o]; uint old = K.J.length;
         address[] memory r = draw(O.job, least(O.job), keccak256(abi.encode(b, id, "judges")), K.at, K.crowd, (K.level == 0 ? JURY : ALL)-old, [O.who, O.site, K.who, K.side], K.J, caseBar(id), FREELY);
         if (old+r.length < JURY) { if (++K.tries >= 5) unsure(K); else relot(K); return; } if (r.length == 0) { decide(id, K); return; }
         for (uint i; i < r.length; i++) K.J.push(r[i]); K.st = COMMIT; K.dl = uint40(block.timestamp+O.wait); emit Called(id, r);
@@ -99,7 +99,7 @@ contract Bits is BitBase {
 
     // --- the daily report, one for each kind of work. lines: order number << 32 | how many pieces. The site's signature means "I gave them all these pieces and received the answers". The site signs a growing statement every few minutes
     function report(address site, bytes32 root, uint32 cnt, uint256[] calldata lines, uint8 v, bytes32 r, bytes32 s) external returns (uint256 id) {
-        Man storage w = men[msg.sender]; need(w.since > 0 && !w.out && w.left == 0, "no"); need(lines.length > 0 && lines.length <= 100, "lines"); bytes32 L = keccak256(abi.encode(lines));
+        Man storage w = men[msg.sender]; need(w.since > 0 && !w.out && w.left == 0, "no"); sign(w); need(lines.length > 0 && lines.length <= 100, "lines"); bytes32 L = keccak256(abi.encode(lines));
         need(site != address(0) && ecrecover(keccak256(abi.encode(bytes32("report"), block.chainid, address(this), msg.sender, small[msg.sender].seq++, root, cnt, L)), v, r, s) == pen(site), "signature");
         uint sum; uint ext; uint all; uint32 job = orders[lines[0] >> 32].job;
         for (uint i; i < lines.length; i++) { Order storage O = orders[lines[i] >> 32]; uint c = uint32(lines[i]); uint u = O.used; uint n = O.n; uint P = O.price; need(O.site == site && O.job == job && !O.shut && c > 0 && u+c <= n+n/32, "order"); O.used = uint32(u+c); all += c; sum += c*P; ext += (c-(low(u+c, n)-low(u, n)))*P; }
@@ -108,8 +108,8 @@ contract Bits is BitBase {
         id = reports.length; Report storage R = reports.push(); R.who = msg.sender; R.st = LOT; R.cnt = cnt; R.job = job; R.crowd = crowd[job]; R.site = site; R.at = soon(); R.sum = uint96(sum); R.root = root; R.lines = L; small[msg.sender].open++; emit Reported(id, msg.sender, sum);
     }
     function get(uint256 id, uint8 st) internal view returns (Report storage R) { R = reports[id]; need(R.st == st, "state"); }
-    /// remember the draw while its block is visible (256 blocks). Anybody may push. If it was missed, there is a new draw, but the report loses 10 %: otherwise it would pay to sit out a bad draw
-    function hold(uint256 id) public { Report storage R = get(id, LOT); need(block.number > R.at, "early"); bytes32 b = blockhash(R.at); if (b == 0) { if (R.late < 10) R.late++; R.at = soon(); return; } R.seed = keccak256(abi.encode(b, id)); R.st = LEAF; R.dl = uint40(block.timestamp+1 days); }
+    /// remember the draw while the hash of its block can still be read. Anybody may push. If it was missed, there is a new draw, but the report loses 10 %: otherwise it would pay to sit out a bad draw
+    function hold(uint256 id) public { Report storage R = get(id, LOT); need(block.number > R.at, "early"); bytes32 b = hashAt(R.at); if (b == 0) { if (R.late < 10) R.late++; R.at = soon(); return; } R.seed = keccak256(abi.encode(b, id)); R.st = LEAF; R.dl = uint40(block.timestamp+1 days); }
     /// show the piece that was drawn; a random checker is called right away
     function open(uint256 id, uint256[] calldata lines, uint32 k, bytes32 h, bytes32[] calldata P) external {
         if (reports[id].st == LOT) { hold(id); if (reports[id].st == LOT) return; } Report storage R = get(id, LEAF); need(block.timestamp <= R.dl, "late"); need(keccak256(abi.encode(lines)) == R.lines, "lines");
@@ -122,7 +122,7 @@ contract Bits is BitBase {
     /// §123: a week without a single checker: the report is closed, its pieces and their money return to the orders (giveBack). Otherwise the last worker of a kind would never get the deposit back
     function nobody(Report storage R) internal { if (block.timestamp > R.dl+7 days) void(R); else again(R); }
     function again(Report storage R) internal { R.st = PICK; R.at = soon(); R.crowd = crowd[R.job]; }
-    function repick(uint256 id) external { Report storage R = get(id, PICK); need(block.number > R.at, "early"); bytes32 b = blockhash(R.at); if (b == 0) again(R); else pick(id, R, keccak256(abi.encode(b, id)), R.at); }
+    function repick(uint256 id) external { Report storage R = get(id, PICK); need(block.number > R.at, "early"); bytes32 b = hashAt(R.at); if (b == 0) again(R); else pick(id, R, keccak256(abi.encode(b, id)), R.at); }
     /// the checker submits their answer blindly: c = hash(wallet, answer, salt)
     function commit(uint256 id, bytes32 c) external { Report storage R = get(id, CALL); need(R.checker == msg.sender && c != 0 && block.timestamp <= R.dl, "not called"); R.c = c; R.st = SHOW; R.dl = uint40(block.timestamp+WAIT); }
     /// the checker opens first, then the worker: until then the worker shows the answer to nobody. §123: after the checker anybody who knows the answer of the worker may open it: the site has it. Otherwise an honest worker whose lights went out for a day would lose half of the deposit

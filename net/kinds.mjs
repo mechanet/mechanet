@@ -5,3 +5,5 @@ export const here = process.platform == "win32" ? "windows" : "linux", nameOf = 
 /// a scene bound to a system goes where there are enough people for the work, its check and five judges; of two such lists - to the one with fewer of our own workers. crews: kind -> { on, mine }
 export const FEW = 8;
 export function choose(bound, crews, own = "") { if (!bound) return ANY; const L = Object.values(SYSTEM).map(k => ({ k, on: 0, mine: 0, ...crews.get(k) })), full = L.filter(x => x.on >= FEW).sort((a, b) => a.mine/a.on-b.mine/b.on || b.on-a.on); if (full.length) return full[0].k; return own ? SYSTEM[own] : L.sort((a, b) => b.on-a.on)[0].k; }
+/// §164: ALIVE of People.sol: whoever has left no sign for so many minutes is passed over in the draws; the program leaves one after SIGN minutes. t - the time of the blockchain, seconds
+export const ALIVE = 70, SIGN = Number(process.env.WORKNET_SIGN) || 50, working = (w, t) => w.on > 0 && Math.floor(t/60) <= Number(w.off)+ALIVE;
