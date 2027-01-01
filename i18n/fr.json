@@ -674,7 +674,7 @@
  "a.trial": "Réseau d'essai : l'argent est fictif et ne vaut rien.",
  "e.pinshort": "Le code PIN compte de 6 à 60 caractères",
  "p.k.now3": "Les tests de programmes Python : chaque fichier de tests sur son propre ordinateur.",
- "a.tell": "Ajoute à ta propre configuration, pour tous les projets, un serveur MCP nommé mechanet. Commande : {n}, argument : {m}. Ne change rien d'autre, puis dis-moi de te relancer.",
+ "a.tell": "Ajoute à ta propre configuration, pour tous les projets, un serveur MCP nommé mechanet. Commande : {n}, argument : {m}. Ne change rien d'autre, puis dis-moi de te relancer et d'ouvrir une nouvelle conversation.",
  "a.hand": "Ou ajoutez-le vous-même",
  "a.term": "Terminal,"
 }

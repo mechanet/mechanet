@@ -674,7 +674,7 @@
  "a.trial": "A trial network: the money is play money and worth nothing.",
  "e.pinshort": "The PIN is from 6 to 60 characters",
  "p.k.now3": "Tests of Python programs: every test file on a computer of its own.",
- "a.tell": "Add an MCP server named mechanet to your own settings for all projects. Command: {n}, argument: {m}. Change nothing else there, then tell me to restart you.",
+ "a.tell": "Add an MCP server named mechanet to your own settings for all projects. Command: {n}, argument: {m}. Change nothing else there, then tell me to restart you and to open a new chat.",
  "a.hand": "Or add it yourself",
  "a.term": "Terminal,"
 }

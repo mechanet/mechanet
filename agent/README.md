@@ -4,8 +4,8 @@
 0. Build the Python kit once: run `python agent/py/kit.py`; it downloads two files (Pyodide and numpy, 9 MB) and compares their checksums.
 1. Start the owner's program `node net/home.mjs --net https://work.cqr3d.ru` and keep the window open: it shows the address of the owner's page and the PIN.
 2. Connect `agent/mcp.mjs` to your agent:
-   - Claude: `claude mcp add work-network -- node path/to/agent/mcp.mjs`
-   - Codex: `codex mcp add work-network -- node path/to/agent/mcp.mjs`
+   - Claude: `claude mcp add mechanet -- node path/to/agent/mcp.mjs`
+   - Codex: `codex mcp add mechanet -- node path/to/agent/mcp.mjs`
 
    Instead of adding money you can turn on "My computer works for others" on the page.
 3. The agent calls `network_info`; on the page the owner presses Connect, adds money and, if they like, sets a limit that needs no approval.
