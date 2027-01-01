@@ -1,0 +1,6 @@
+// §197: THE DRAW OF JUDGES WHICH FINDS NOBODY. It costs 0.3 million of gas, the contract at once names a new block, and in Base that block comes in two seconds: a worker alone in the network drew again and again and was left without fuel in a minute
+// The first three draws go one after another (the third one drops the list of those who may not judge), then 10, 20, 40 ... 300 seconds of rest. Somebody has come to work - wake() - and we hope again
+export class Draws { constructor(beat = 1000) { this.L = new Map(); this.beat = beat; }
+  /// may the draw of the block `at` be pushed now? Everybody sees the same blocks, so it does not matter who has pushed the one before. A block named more than 250 blocks later means that the old one was forgotten and only a new one was named: cheap, and it says nothing about people
+  go(id, at, now = Date.now()) { let x = this.L.get(id); if (!x) { if (this.L.size > 5000) this.L.clear(); this.L.set(id, x = { at, miss: 0, next: 0 }); } if (at > x.at) { const old = at-x.at > 250; x.at = at; if (old) x.next = 0; else x.next = ++x.miss < 3 ? 0 : now+Math.min(300, 10*2**(x.miss-3))*this.beat; } return now >= x.next; }
+  miss(id) { return this.L.get(id)?.miss ?? 0; } wake() { for (const x of this.L.values()) { x.miss = 0; x.next = 0; } } drop(id) { this.L.delete(id); } }
