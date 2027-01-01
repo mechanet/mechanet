@@ -38,9 +38,6 @@ interface ICoin { function transfer(address b, uint256 x) external returns (bool
 interface IHub { function home(address a) external view returns (address); }
 
 /// THE LISTS OF PEOPLE, one for every kind: the worker, the checker and the judges of an order all come from one list. Shared by all contracts of the network
-/// the hash of a block that everybody could not know before. The blockchain itself remembers 256 blocks: 8 minutes when a block took 2 seconds, 50 seconds now. Its book of history (EIP-2935) remembers 8191
-function hashAt(uint b) view returns (bytes32 h) { h = blockhash(b); if (h == 0 && b < block.number && block.number-b < 8000) { (bool ok, bytes memory r) = 0x0000F90827F1C53a10cb7A02335B175320002935.staticcall(abi.encode(b)); if (ok && r.length == 32) h = abi.decode(r, (bytes32)); } }
-
 abstract contract Crowd {
     struct Seat { address who; uint40 at; }                         // at - the block in which the person took this place
     struct Skill { uint32 pos; uint24 good; }                       // the place in the list + 1; how many packets of this kind were accepted

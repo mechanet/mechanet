@@ -21,11 +21,6 @@ contract Coin {
     function approve(address a, uint256 x) external returns (bool) { allowance[msg.sender][a] = x; emit Approval(msg.sender, a, x); return true; }
     function transfer(address b, uint256 x) external returns (bool) { move(msg.sender, b, x); return true; }
     function transferFrom(address a, address b, uint256 x) external returns (bool) { uint256 q = allowance[a][msg.sender]; if (q != type(uint256).max) allowance[a][msg.sender] = q-x; move(a, b, x); return true; }
-    /// §200: a permission by signature (EIP-2612). A wallet with coins and without a drop of ETH cannot even ask for an exchange; with a signature anybody can do it for them. A coin cannot be changed later, so this is here from the first day
-    mapping(address => uint256) public nonces; function DOMAIN_SEPARATOR() public view returns (bytes32) { return keccak256(abi.encode(keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"), keccak256(bytes(name)), keccak256("1"), block.chainid, address(this))); }
-    function permit(address a, address b, uint256 x, uint256 end, uint8 v, bytes32 r, bytes32 s) external {
-        require(block.timestamp <= end, "late"); address q = ecrecover(keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR(), keccak256(abi.encode(keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)"), a, b, x, nonces[a]++, end)))), v, r, s); require(q != address(0) && q == a, "signature"); allowance[a][b] = x; emit Approval(a, b, x);
-    }
     function move(address a, address b, uint256 x) internal { require(b != address(0), "zero"); balanceOf[a] -= x; balanceOf[b] += x; emit Transfer(a, b, x); }
 }
 

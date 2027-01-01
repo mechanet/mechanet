@@ -16,7 +16,7 @@ contract Dollar {                                                   // a practic
     function transfer(address b, uint256 x) external returns (bool) { balanceOf[msg.sender] -= x; balanceOf[b] += x; emit Transfer(msg.sender, b, x); return true; }
 }
 
-import {IKinds, ICoin, IHub, hashAt} from "./Kinds.sol"; import {People} from "./People.sol";
+import {IKinds, ICoin, IHub} from "./Kinds.sol"; import {People} from "./People.sol";
 
 /// SHARED: storage and internal actions. The network is split into three contracts because one contract is limited to 24,576 bytes: Work passes what it does not know to Court, and Court to Desk. All three work with the memory of Work
 abstract contract Base is People {
@@ -45,7 +45,7 @@ abstract contract Base is People {
     function waitOf(Order storage O) internal view returns (uint) { return uint32(O.rule >> 144); }
     function soon() internal view returns (uint32) { return uint32(block.number+DELAY); }
 
-    function seedOf(uint b) internal view returns (bytes32) { need(block.number > b, "early"); return hashAt(b); }
+    function seedOf(uint b) internal view returns (bytes32) { need(block.number > b, "early"); return blockhash(b); }
     // --- people: missed, fined, excluded
     function missed(address a) internal { unlist(a); Man storage w = men[a]; w.busy--; struck(w); }
     function fine(Order storage O, address a) internal { charged(O, a, fineOf(O)); }
@@ -86,12 +86,12 @@ contract Desk is Base {
     function evict(uint32 job, address a) external { evictIt(job, a); }
     function spill(uint32 job) external { spillIt(job); }
     // --- people: a deposit, a pass of a site, a pause, leaving
-    function join(uint96 dep, uint32 job) external { need(men[msg.sender].since == 0 && dep >= least(job), "in"); pull(dep); men[msg.sender] = Man(dep, uint32(block.number), 0, 0, 0, 0, 1, false, minute()); people++; emit Joined(msg.sender); enter(job, msg.sender); }
+    function join(uint96 dep, uint32 job) external { need(men[msg.sender].since == 0 && dep >= least(job), "in"); pull(dep); men[msg.sender] = Man(dep, uint32(block.number), 0, 0, 0, 0, 1, false, 0); people++; emit Joined(msg.sender); enter(job, msg.sender); }
     /// I can do one more kind of work. The deposit is shared: cheating in one excludes from all. evict() is the way out of a kind
     function learn(uint32 job) external { Man storage w = men[msg.sender]; need(w.dep >= least(job) && !w.out && w.left == 0, "in"); unlist(msg.sender); enter(job, msg.sender); }
-    /// §107: begin without money, with a pass of a site. Whoever missed a packet or gave a wrong one needs a new pass, and the site decides. §145: whoever has nothing unfinished may go with a new pass to another site or to another kind of work. §200: also whoever came with money and lost it on a fine: otherwise, without coins for a new deposit, that wallet could never work again
+    /// §107: begin without money, with a pass of a site. Whoever missed a packet or gave a wrong one needs a new pass, and the site decides. §145: whoever has nothing unfinished may go with a new pass to another site or to another kind of work
     function enroll(address site, uint32 job, bytes32 r, bytes32 vs) external {
-        Man storage w = men[msg.sender]; Guest storage g = guests[msg.sender]; need((w.since == 0 || w.dep < least(job)) && !w.out && w.left == 0 && kinds.may(job, msg.sender) && sites[site].dep > 0, "in"); if (g.pos > 0) { need(w.busy == 0 && small[msg.sender].open == 0, "busy"); unlist(msg.sender); } seal(site, passOf(msg.sender, job), r, vs);
+        Man storage w = men[msg.sender]; Guest storage g = guests[msg.sender]; need((w.since == 0 || guest(msg.sender)) && !w.out && w.left == 0 && kinds.may(job, msg.sender) && sites[site].dep > 0, "in"); if (g.pos > 0) { need(w.busy == 0 && small[msg.sender].open == 0, "busy"); unlist(msg.sender); } seal(site, passOf(msg.sender, job), r, vs);
         if (w.since == 0) { people++; emit Joined(msg.sender); } wake(w); w.since = uint32(block.number); address[] storage L = freshOf(site, job); L.push(msg.sender); (g.site, g.job, g.pos) = (site, job, uint32(L.length)); g.n++; emit Invited(msg.sender, site, job);
     }
     /// the site sends its guest away and takes the packet back at once: nobody waits hours for a wallet that does nothing
@@ -100,9 +100,9 @@ contract Desk is Base {
     function top(uint96 dep) external { Man storage w = men[msg.sender]; need(w.since > 0 && !w.out && w.left == 0, "no"); pull(dep); w.dep += dep; }
     /// step away or come back. Whoever comes back takes part only in draws whose block is not out yet
     /// §124: 2 - in reserve: checks and judges like everybody, but gets a packet only when nobody else is free. For hired machines that help while people are few and must not take their work
-    function ready(uint8 x) external { Man storage w = men[msg.sender]; need(w.since > 0 && !w.out && w.left == 0 && x < 3, "no"); if (x == 0) { if (w.on > 0) sleep(w); return; } bool was = w.on == 2; wake(w); if (x > 1) { w.on = 2; if (!was) w.since = uint32(block.number); } }
-    /// the first call is a request; 14 days later, when no work and no unpaid packets are left, the deposit is returned. §200: after 120 days it is returned whatever the counters say: an order lives 90 days at most and its last disputes about a week, so by then anybody could have finished everything, and no mistake in counting may lock the money for ever. This wallet can never come back. §126: the personal wallet of the worker may ask too, and the deposit goes only to it: a thief with the key of the program gets nothing
-    function leave(address who) external { address h = hub.home(who); Man storage w = men[who]; need((msg.sender == who || msg.sender == h) && w.since > 0 && !w.out, "no"); if (w.left == 0) { unlist(who); w.left = uint40(block.timestamp); w.on = 0; return; } uint t = block.timestamp-w.left; need(t >= 14 days && (t >= 120 days || w.busy == 0 && w.owe == 0 && small[who].open == 0), "early"); cash[h] += w.dep; w.dep = 0; w.out = true; }
+    function ready(uint8 x) external { Man storage w = men[msg.sender]; need(w.since > 0 && !w.out && w.left == 0 && x < 3, "no"); if (x == 0) { if (w.on > 0) sleep(w); return; } wake(w); if (x > 1) { w.on = 2; w.since = uint32(block.number); } }
+    /// the first call is a request; 14 days later, when no work and no unpaid packets are left, the deposit is returned. This wallet can never come back. §126: the personal wallet of the worker may ask too, and the deposit goes only to it: a thief with the key of the program gets nothing
+    function leave(address who) external { address h = hub.home(who); Man storage w = men[who]; need((msg.sender == who || msg.sender == h) && w.since > 0 && !w.out, "no"); if (w.left == 0) { unlist(who); w.left = uint40(block.timestamp); w.on = 0; return; } need(block.timestamp-w.left >= 14 days && w.busy == 0 && w.owe == 0 && small[who].open == 0, "early"); cash[h] += w.dep; w.dep = 0; w.out = true; }
     // --- sites
     function siteJoin(uint96 dep) external { Site storage z = sites[msg.sender]; need(z.left == 0 && dep > 0, "no"); pull(dep); z.dep += dep; emit Joined(msg.sender); }
     function siteLeave(address who) external { address h = hub.home(who); Site storage z = sites[who]; need((msg.sender == who || msg.sender == h) && z.dep > 0, "no"); if (z.left == 0) { z.left = uint40(block.timestamp); return; } need(block.timestamp-z.left >= 14 days && z.lock == 0, "early"); cash[h] += z.dep; z.dep = 0; z.left = 0; }
@@ -124,12 +124,12 @@ contract Desk is Base {
     }
     // --- §90: THE SITE HAS DISAPPEARED. The customer asks in the blockchain "are you there?", the site answers with one cheap operation from any computer. No answer for three hours: the order ends at once, nobody waits for its term
     function ask(uint256 o) external { Order storage O = orders[o]; need(O.who == msg.sender && O.st == 0 && O.ready == 0 && !O.silent && block.timestamp-O.asked > 1 days, "no"); O.asked = uint40(block.timestamp); O.silent = true; }
-    function here(uint256 o) external { Order storage O = orders[o]; need((O.site == msg.sender || signer[O.site] == msg.sender) && O.silent && O.st == 0, "no"); O.silent = false; O.begun = true; }          // §123: a second machine with the key for receipts can answer too
+    function here(uint256 o) external { Order storage O = orders[o]; need((O.site == msg.sender || signer[O.site] == msg.sender) && O.silent && O.st == 0, "no"); O.silent = false; }          // §123: a second machine with the key for receipts can answer too
     /// the customer gets everything back, because without the site there is nobody to hand over the frames. Packets already accepted are paid to the workers by the deposit of the site (settle), as when finished work is hidden. Open cases end first
     function gone(uint256 o) external { Order storage O = orders[o]; need(O.who == msg.sender && O.silent && O.st == 0 && O.ready == 0 && O.open == 0 && block.timestamp-O.asked > ANSWER, "early"); drop(O); }
     // --- §118: anybody can name any site in an order and lock its deposit for 90 days, or keep people busy with work that nobody hands out. So both may say no.
-    /// the site does not take this order: the customer gets everything back at once. Only in the first five minutes and until the site has signed for a packet: later it could collect the finished files of everybody and refuse to pay
-    function refuse(uint256 o) external { Order storage O = orders[o]; need(O.site == msg.sender && O.st == 0 && !O.begun && O.open == 0 && !O.silent && block.timestamp <= O.asked+1 days+5 minutes, "no"); drop(O); }
+    /// the site does not take this order: the customer gets everything back at once. Only in the first 150 blocks and until the site has signed for a packet: later it could collect the finished files of everybody and refuse to pay
+    function refuse(uint256 o) external { Order storage O = orders[o]; need(O.site == msg.sender && O.st == 0 && !O.begun && O.open == 0 && block.number <= O.at+150, "no"); drop(O); }
     function drop(Order storage O) internal { Site storage z = sites[O.site]; z.dep -= uint96(uint(O.done)*O.price+O.cash-uint(O.n)*O.price); /* without what the customer has already taken */ z.lock -= O.cash+O.spare; cash[O.who] += O.cash; O.cash = 0; O.st = 3; O.done = 0; }
 }
 
@@ -260,15 +260,15 @@ contract Work is Base {
 
     /// the draw of a guest: only a free one, only for a cheap packet. Those who have already given a good packet are called 10 times more often: a crowd of empty wallets does not push them out
     function visitor(Order storage O, uint key, bytes32 h) internal returns (address) {
-        address[] storage L = freshOf(O.site, O.job); uint n = L.length; uint b = packets[key].at; if (b == 0) b = O.at; if (n == 0 || fineOf(O) > 2*leastOf(O.rule)) return address(0);
-        for (uint t; t < 60; t++) { uint x = uint(keccak256(abi.encode(h, "guest", t))); address a = L[(x >> 32)%n]; Man storage W = men[a]; Man memory q = W; if (q.on == 0 || quiet(q) || q.busy > 0 || q.dep >= leastOf(O.rule) || a == O.who || (t < LAST && skill[O.job][a].good == 0 && uint32(x)%10 != 0) || barred[keccak256(abi.encode(key+1, a))]) continue; W.busy = 1; return a; }
+        address[] storage L = freshOf(O.site, O.job); uint n = L.length; if (n == 0 || fineOf(O) > 2*leastOf(O.rule)) return address(0);
+        for (uint t; t < 60; t++) { uint x = uint(keccak256(abi.encode(h, "guest", t))); address a = L[(x >> 32)%n]; Man storage W = men[a]; Man memory q = W; if (q.on == 0 || q.busy > 0 || q.dep >= leastOf(O.rule) || a == O.who || (t < LAST && skill[O.job][a].good == 0 && uint32(x)%10 != 0) || barred[keccak256(abi.encode(key+1, a))]) continue; W.busy = 1; return a; }
         return address(0);
     }
     /// job is the number of the kind of work. time is the expected time of one packet in seconds: three times as much is given for the work, but at least 2 hours
     /// §104: who is the customer, 0 means the caller. Anybody may pay for another person: a gift of the site, a bank card; the order and the refunds belong to who. vow is the promised time in seconds, 0 means no promise: when it is broken, the share of the site goes to the customer by itself
     function order(address who, uint32 vow, uint32 job, address site, bytes32 file, uint16 n, uint64 price, uint32 size, uint8 dS, uint8 dP, uint32 time, uint32 term) external returns (uint256) {
         uint x = uint(n)*price; uint R = kinds.rule(job); need(R != 0, "kind"); Site storage z = sites[site]; need(n > 0 && price <= type(uint40).max && uint(price)*uint16(R >> 128) >= leastOf(R) && size >= POINTS && dS < 25 && dP < 11 && size <= 1 << dS && time <= 10 days && term <= 90 days, "bad"); uint dur = time*3 > 2 hours ? time*3 : 2 hours; need(term >= 2*(dur+uint32(R >> 144)) && vow < term, "term"); uint extra = x/4; need(z.left == 0 && z.lock+x+extra <= z.dep, "pledge"); young(z.lock += uint96(x+extra));      // a quarter more: for the judges of receipts
-        pull(x); Order storage O = orders.push(); O.who = who == address(0) ? msg.sender : who; O.price = uint40(price); O.n = n; O.site = site; O.at = soon(); O.job = job; O.cnt = crowd[job]; O.rule = uint(uint216(R)) | (vow > 0 ? uint(term-vow) << 216 : 0); O.dS = dS; O.dP = dP; O.file = file; O.size = size; O.end = uint40(block.timestamp+term); O.asked = uint40(block.timestamp-1 days-1); O.dur = uint32(dur); O.cash = uint96(x); O.spare = uint96(extra); emit Ordered(orders.length-1, job, O.who, site); return orders.length-1;
+        pull(x); Order storage O = orders.push(); O.who = who == address(0) ? msg.sender : who; O.price = uint40(price); O.n = n; O.site = site; O.at = soon(); O.job = job; O.cnt = crowd[job]; O.rule = uint(uint216(R)) | (vow > 0 ? uint(term-vow) << 216 : 0); O.dS = dS; O.dP = dP; O.file = file; O.size = size; O.end = uint40(block.timestamp+term); O.dur = uint32(dur); O.cash = uint96(x); O.spare = uint96(extra); emit Ordered(orders.length-1, job, O.who, site); return orders.length-1;
     }
 
     // --- a packet. Anybody may push, but it pays the one who needs the step: the drawn worker, the drawn checker, and the unchecked worker, for the money
@@ -290,7 +290,7 @@ contract Work is Base {
         } else need(false, "nothing");
     }
     /// §119: "I am here and I have begun": only from now on does the worker have the whole time. Whoever does not say it in ten minutes is not there, and the packet goes to another one
-    function take(uint256 key) external { Packet storage p = packets[key]; Order storage O = orders[key >> 16]; need(p.ex == msg.sender && p.st == WORK && !p.going && block.timestamp <= p.dl && O.st == 0, "not yours"); p.going = true; p.dl = uint40(block.timestamp+O.dur); sign(men[msg.sender]); }
+    function take(uint256 key) external { Packet storage p = packets[key]; Order storage O = orders[key >> 16]; need(p.ex == msg.sender && p.st == WORK && !p.going && block.timestamp <= p.dl && O.st == 0, "not yours"); p.going = true; p.dl = uint40(block.timestamp+O.dur); }
     /// §81: work can be submitted only with the site's receipt "I have received the files of this packet from this worker and compared the fingerprint". Without it a worker could submit a fingerprint and not hand over the files, and the site would pay for the complaint.
     function submit(uint256 key, bytes32 root, bytes32 r, bytes32 vs) external {
         Packet storage p = packets[key]; Order storage O = orders[key >> 16]; need(p.ex == msg.sender && p.st == WORK && block.timestamp <= p.dl && O.st == 0, "not yours"); vouch(O.site, key, msg.sender, root, r, vs); p.root = root; p.st = LOT; if (!O.begun) O.begun = true; again(O, p);

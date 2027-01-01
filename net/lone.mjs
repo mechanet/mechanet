@@ -1,4 +1,3 @@
-import { working } from "./kinds.mjs";
 // §197, §201: THE DRAW OF A JUDGE OR A CHECKER WHICH FINDS NOBODY. It costs 0.3 million of gas, the contract at once names a new block, and in Base that block comes in two seconds: a worker alone in the network drew again and again and was left without fuel in a minute
 // So first we look whether there is anybody at all: reading is free. Nobody - no draw, only a rare one, because the contract closes a case after its term only when somebody pushes. There is somebody, but the draws find nobody (all busy, or they may not judge this) - the first three go one after another (the third one drops the list of those who may not judge), then 10, 20, 40 seconds ... an hour
 export class Draws { constructor(beat = 1000, rare = 7200) { this.L = new Map(); Object.assign(this, { beat, rare }); }
@@ -9,6 +8,6 @@ export class Draws { constructor(beat = 1000, rare = 7200) { this.L = new Map();
 /// who can be called to check work of a kind: in the list of the kind, at work, not excluded, with a whole deposit. Up to eight of them, that is enough to know that there is somebody. undefined: the list is long, somebody will be there
 export class Folk { constructor(R, follow = false) { Object.assign(this, { R, follow, kept: new Map() }); }
   async all(job) { const x = this.kept.get(job); if (x && Date.now()-x.t < (this.R.net.trial ? 1500 : 30_000)) return x.p; const p = this.look(job); this.kept.set(job, { t: Date.now(), p }); p.catch(() => this.kept.delete(job)); return p; }
-  async look(job) { const { R } = this; if (this.follow) await R.follow(); const L = [...(R.able.get(job) ?? [])]; if (L.length > 60) return; const least = await R.least(job), r = []; for (const id of L.reverse()) { const w = await R.get("men", id); if (working(w, R.t) && !w.out && !w.left && w.dep >= least) r.push(id); if (r.length == 8) break; } return r; }
+  async look(job) { const { R } = this; if (this.follow) await R.follow(); const L = [...(R.able.get(job) ?? [])]; if (L.length > 60) return; const least = await R.least(job), r = []; for (const id of L.reverse()) { const w = await R.get("men", id); if (Number(w.on) && !w.out && !w.left && w.dep >= least) r.push(id); if (r.length == 8) break; } return r; }
   /// not: those who take part themselves and are never drawn
   async who(job, not = []) { const L = await this.all(Number(job)); return L?.filter(a => !not.includes(a)); } }
