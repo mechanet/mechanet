@@ -26,8 +26,8 @@ export class Door {
   queue(now = Date.now()) { return this.all(g => this.ticket(g, now) && !(g.win > now)).length; }
   /// how many times longer than usual the trial is now
   long_(now = Date.now()) { return Math.max(1, Math.min(this.long, Math.ceil(this.all(g => g.test && now-g.test.t < DAY).length/this.calm))); }
-  /// somebody asks for a pass. "in" - give it; "trial" - the trial comes first; "queue" - wait for the lot; "wait" - too early after a failure; "failed" - never again; "full" - this address of the internet has had its trial today
-  ask(id, ip, now = Date.now()) { const g = this.L[id] ??= { first: now, t: 0, n: 0, bad: 0 }; g.seen = now; if (g.bad >= this.bad) return "failed"; if (g.on) return now-g.t < 5000 ? "wait" : "in"; if (g.win > now) return "in"; if (g.bad && now-g.t < this.again*g.bad) return "wait";
+  /// somebody asks for a pass. "in" - give it; "trial" - the trial comes first; "queue" - wait for the lot; "wait" - too early after a failure; "failed" - come back in some days; "full" - this address of the internet has had its trial today
+  ask(id, ip, now = Date.now()) { const g = this.L[id] ??= { first: now, t: 0, n: 0, bad: 0 }; g.seen = now; /* §200: a failure is forgotten in a week: a mistake in our own program must not shut anybody out for ever */ while (g.bad > 0 && now-g.t > 7*DAY) { g.bad--; g.t += 7*DAY; } if (g.bad >= this.bad) return "failed"; if (g.on) return now-g.t < 5000 ? "wait" : "in"; if (g.win > now) return "in"; if (g.bad && now-g.t < this.again*g.bad) return "wait";
     if (this.ticket(g, now)) { this.draw(now); return g.win > now ? "in" : "queue"; }
     if (!g.test || now-g.test.t > DAY) { const d = Math.floor(now/DAY), x = ip && this.ips.get(ip); if (x && x.d == d && x.id != id) return "full"; if (this.ips.size > 20_000) this.ips.clear(); if (ip) this.ips.set(ip, { d, id }); g.test = { t: now, long: this.long_(now), seed: null }; } return "trial"; }
   /// free places are given by lot among those who are waiting now. The winner has a quarter of an hour to come in
