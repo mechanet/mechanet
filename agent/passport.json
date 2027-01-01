@@ -3,7 +3,7 @@
   "files": {
    "verify.mjs": "7fcd88285ddcbfba31ea2d7b65ab001f1ad59642539ee8360658f0802987bc98",
    "passport.mjs": "aa75e9c35d7b20eb6092a62269fb51e99faaeb27f963c699b012f8287b08850a",
-   "mcp.mjs": "bfeed0cbba823433fc8272ede3676ada19f8f28fceb663c69afc58a6872df14a",
+   "mcp.mjs": "6cf276b4320908227332951ebef5f2daf3c4f686f29d7eaefa58ff0ac0a791d7",
    "run_tests.mjs": "03ceadd95d62d996d47d67c95c1612dabef95061df3299de68e7d5747ecddcbc",
    "where.mjs": "8d08471e40e2ed49e31b3a0b24cc602ec1446bf0b96636622947014148e76af2",
    "runs.mjs": "fe592cd5e62ab36cf27e11c2e06a3d91e2bf334dc9434f65122a433b3bbfa6fc",
