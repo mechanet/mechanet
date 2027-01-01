@@ -5,12 +5,18 @@ A network where people's computers do paid work for other people: today it rende
 **State: a trial at https://work.cqr3d.ru. The contracts are published only in the test network Base Sepolia, the coins are play coins and are worth nothing. No outside audit has been made.** Anybody can compare the published contracts with these sources: `node net/same.mjs net.json`, where `net.json` is https://work.cqr3d.ru/net.json.
 
 ## Download the worker program
-**[MechaNetSetup.exe](https://github.com/mechanet/mechanet/releases/latest/download/MechaNetSetup.exe)** (51 MB), Windows 10 or 11. The same file is on the site, with explanations in seven languages: https://work.cqr3d.ru/work. The versions are in [Releases](https://github.com/mechanet/mechanet/releases).
+**[MechaNetSetup.exe](https://github.com/mechanet/mechanet/releases/latest/download/MechaNetSetup.exe)** (67 MB), Windows 10 or 11. The same file is on the site, with explanations in seven languages: https://work.cqr3d.ru/work. The versions are in [Releases](https://github.com/mechanet/mechanet/releases).
 
 1. Compare the sum of the file with the one written in the release. In PowerShell: `Get-FileHash MechaNetSetup.exe`.
 2. Run it. **The program is not signed yet**, so Windows may warn about an unknown publisher: "More info", then "Run anyway". Do this only if the sum is the same.
 3. Administrator rights are not needed: the program goes into your own folder, `%LOCALAPPDATA%\Programs\MechaNet`, and is removed in the ordinary way in the settings of Windows. The folder with your wallet stays.
 4. Choose the kinds of work. Computations need only a processor. Video needs an NVIDIA card and Blender 4.5.18: with your consent the program downloads it from blender.org (400 MB).
+
+**Or with one command**, in PowerShell:
+
+`irm https://work.cqr3d.ru/install.ps1 | iex`
+
+The script ([app/install.ps1](app/install.ps1), read it first) downloads the same file, compares its sum with the site and with the release here, and starts it only if all of them are equal.
 
 You receive play coins of the trial, they are worth nothing.
 
@@ -47,5 +53,23 @@ Take the sources of that very release, for example `git checkout v0.2.5`: newer 
 
 `app.json` in the release holds the same sum and the author's signature. The build prints two sums. The sum of the contents does not depend on how the file was compressed, compare it first.
 
+The same build is made by a free machine of GitHub from this repository alone: Actions, "installer". It compares its file with the one in the release and leaves a statement of origin. If the release holds exactly the file which that machine has built, this command confirms it: `gh attestation verify MechaNetSetup.exe -R mechanet/mechanet`.
+
+## Code signing policy
+- **Now** `MechaNetSetup.exe` has no certificate that Windows knows. Updates are signed with our own key (Ed25519), and the installed program takes no other ones. We intend to ask for a certificate for open-source projects.
+- Only files built from this repository are signed. The parts made by others are listed in [app/PARTS.md](app/PARTS.md); they are not signed in our name.
+- Changes, reviews and the approval of every release: [voleynik2](https://github.com/voleynik2). A change proposed by somebody else is read before it is taken. Every release is approved by hand.
+- Something is wrong with a signed file? Write in [Issues](https://github.com/mechanet/mechanet/issues).
+
+## Privacy
+There is no advertising and no collection of statistics about you or your computer in the program. But it works in a network, so some data leaves the computer:
+- **To the site of the network:** the address of the program's wallet, the kinds of work it takes, the results, how long a piece took, the reason if a piece failed. As with any site, it sees your internet address.
+- **To the blockchain:** payments, deposits and reports under the address of the wallet. They are public and cannot be deleted. No name is attached to them.
+- **When you order:** your scene, or the program with its data, is given to the site and to the people who compute it. **Do not send secrets.**
+- **Once an hour** the program asks the site, and GitHub if the site is silent, for a new version. The tick "Update Auto" switches the installing off, not the question.
+- **Blender** is downloaded from blender.org only if you choose video.
+
+It does not read your documents and does not send lists of files or programs. Work for others is off until you switch it on. Removing the program: Settings - Apps - MechaNet; the folder with the wallet stays until you delete it yourself.
+
 ## License
-GPL-3.0-or-later. Libraries keep their own licenses, see `agent/py/LICENSES.md`.
+GPL-3.0-or-later. Libraries keep their own licenses, see [app/PARTS.md](app/PARTS.md) and `agent/py/LICENSES.md`.

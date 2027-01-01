@@ -77,6 +77,7 @@ Every request has the header `x-files`: 65 bytes as hex, a recoverable secp256k1
 | | Address | What it does | In | Out |
 |---|---|---|---|---|
 | GET | `/state` | kinds of work of this site |  | bits, site, kinds[], orders, active |
+| GET | `/load` | for our own cloud: how many pieces nobody has taken yet, for how many seconds of work, how many people compute |  |  |
 | GET | `/api.json` | this list |  | JSON |
 | POST | `/quote?kind=name[&twice=1]` | price a job: a few pieces are computed | the job: source, rows, steps | what to pay for and how much; pay by the call order of the contract. Or { wait: true }: still trying the pieces, send the same again |
 | GET | `/order/{order}` | how the order is going |  | n, done, sure, ready, closed, stuck, usd |

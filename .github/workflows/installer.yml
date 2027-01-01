@@ -1,0 +1,46 @@
+# The installer, built by a free machine of GitHub from the sources of this repository and from nothing else. Nobody's own computer takes part.
+# The sum must be the same as that of the file in the release. The statement of origin can be checked by anybody: gh attestation verify MechaNetSetup.exe -R mechanet/mechanet
+name: installer
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "which sources: a version such as v0.2.5, or a branch", default: "main" }
+permissions: { contents: read, id-token: write, attestations: write }
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    env: { REF: "${{ inputs.ref }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.24.0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: libraries, by the fixed list with checksums
+        run: npm ci --prefix evm --ignore-scripts --no-audit --no-fund
+      - name: the Python of the locked room, two files with checksums
+        run: python agent/py/kit.py
+      # the small Python of the installer is taken from the official Blender; the address and the sum are those that the program itself uses
+      - uses: actions/cache@v4
+        id: blender
+        with: { path: blender, key: "blender-${{ hashFiles('net/app.mjs') }}" }
+      - name: the official Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          url=$(grep -oE 'https://download\.blender\.org/release/[^"]+windows-x64\.zip' net/app.mjs | head -1); sum=$(grep -oE 'sha: "[0-9a-f]{64}"' net/app.mjs | head -1 | cut -d'"' -f2)
+          curl -fsSL --retry 3 -o blender.zip "$url" && echo "$sum *blender.zip" | sha256sum -c && mkdir blender && /c/Windows/System32/tar.exe -xf blender.zip -C blender --strip-components 1 && rm blender.zip
+      - name: the card of the network, from the release
+        run: gh release download $([[ "$REF" == v* ]] && echo "$REF") -R "$GITHUB_REPOSITORY" --pattern net.json --pattern SHA256SUMS.txt --dir given && cat given/SHA256SUMS.txt
+      - name: the installer
+        run: NODE_BLENDER="$PWD/blender/blender.exe" node --no-warnings --experimental-import-meta-resolve app/build.mjs --card given/net.json --out built
+      - name: is it the same as in the release
+        run: |
+          a=$(sha256sum built/MechaNetSetup.exe | cut -c1-64); b=$(grep MechaNetSetup given/SHA256SUMS.txt | cut -c1-64); echo "here    $a"; echo "release $b"
+          if [ "$a" = "$b" ]; then echo "The same file as in the release: $a" >> "$GITHUB_STEP_SUMMARY"; else echo "Another file than in the release. Here $a, release $b" >> "$GITHUB_STEP_SUMMARY"; (cd built/kit && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum) > built/files.sha256; fi
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: built/MechaNetSetup.exe }
+      - uses: actions/upload-artifact@v4
+        with: { name: MechaNetSetup, path: "built/MechaNetSetup.exe\nbuilt/app.json\nbuilt/files.sha256", retention-days: 30 }
