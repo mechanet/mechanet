@@ -14,5 +14,5 @@ for kind in ("OPTIX", "CUDA", "HIP", "ONEAPI"):
         s.cycles.device = "GPU"; t = time.time(); r = bpy.ops.render.render()
         if "FINISHED" in r: found = {"kind": kind, "name": name, "sec": round(time.time()-t, 1)}; break
     except Exception as e: print("no", kind, e, file=sys.stderr)      # this kind does not exist on this computer
-if found and "--" in sys.argv: s.cycles.device = "CPU"; s.frame_start = s.frame_end = 1; bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--")+1], check_existing=False)
+if "--" in sys.argv: s.cycles.device = "CPU"; s.frame_start = s.frame_end = 1; bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--")+1], check_existing=False)
 print("CARD "+json.dumps(found), flush=True)
