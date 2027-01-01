@@ -16,5 +16,5 @@ Order for the agent in other computations: `price_job` (free) → `start_job` (c
 Passport of the network: `/passport`. One-minute self-check: `node agent/verify.mjs` (or the `check_network` tool). After editing files of the network: `node agent/passport.mjs write`.
 The owner's page is in seven languages (`i18n/`); everything agents read is in English.
 The owner's program keeps the wallet, publishes the balance contract and shows the owner's page.
-Tests: `verify_test.mjs`, `lang_test.mjs`, `attack_test.mjs`, `room_test.py`, `py/py_attack.mjs`, `runs_test.mjs`, `project_test.mjs`. Without an agent: `node talk.mjs '["network_info",{}]'`.
+Tests: `lang_test.mjs`, `attack_test.mjs`, `room_test.py`, `py/py_attack.mjs`, `runs_test.mjs`, `project_test.mjs`. Without an agent: `node talk.mjs '["network_info",{}]'`.
 The agent's key stays in `agent/data`.
