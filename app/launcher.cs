@@ -80,6 +80,18 @@ static class Program {
     static void Empty(string d) { foreach (var x in Directory.GetDirectories(d)) { Empty(x); if (Directory.GetFileSystemEntries(x).Length == 0) Directory.Delete(x); } }
 
     // --- running
+    /// the window of the program is drawn by Edge; it is known by its name. An ordinary tab of a browser has " - " and the name of the browser in its title, and such a window is never touched
+    static class Page {
+        delegate bool Each(IntPtr h, IntPtr x); delegate void Event(IntPtr hook, uint e, IntPtr h, int obj, int child, uint thread, uint time); static Event keep;
+        [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr x); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how); [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b); [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr dll, Event f, uint process, uint thread, uint flags);
+        static bool Ours(IntPtr h) { var s = new StringBuilder(300); GetClassName(h, s, 300); if (s.ToString() != "Chrome_WidgetWin_1") return false; s.Length = 0; GetWindowText(h, s, 300); string t = s.ToString(); return t.StartsWith("MechaNet Client \u2013 ") && t.IndexOf(" - ") < 0; }
+        static List<IntPtr> All() { var L = new List<IntPtr>(); EnumWindows((h, x) => { if (Ours(h)) L.Add(h); return true; }, IntPtr.Zero); return L; }
+        /// the button "minimize" puts the window into the tray: it disappears from the taskbar, everything typed in it stays
+        public static void Watch() { foreach (var h in All()) if (!IsWindowVisible(h)) PostMessage(h, 16, IntPtr.Zero, IntPtr.Zero); keep = (k, e, h, o, c, t, z) => { if (o == 0 && Ours(h)) ShowWindow(h, 0); }; SetWinEventHook(0x16, 0x16, IntPtr.Zero, keep, 0, 0, 0); }
+        public static bool Show() { foreach (var h in All()) { if (IsIconic(h) || !IsWindowVisible(h)) ShowWindow(h, 9); SetForegroundWindow(h); return true; } return false; }
+        public static void CloseHidden() { foreach (var h in All()) if (!IsWindowVisible(h)) PostMessage(h, 16, IntPtr.Zero, IntPtr.Zero); }
+    }
     class Tray {
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint x); [StructLayout(LayoutKind.Sequential)] struct Last { public uint size, time; } [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref Last x); [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int x); int beat; readonly object door = new object(); readonly Queue<string> lines = new Queue<string>(); Process node; NotifyIcon icon; string url; bool twin, quit; int falls;
         void Start(bool open) {
@@ -87,7 +99,7 @@ static class Program {
             i.EnvironmentVariables["WORKNET_CHILD"] = "1"; node = Process.Start(i); node.OutputDataReceived += (s, e) => { if (e.Data != null) lock (door) lines.Enqueue(e.Data); }; node.BeginOutputReadLine();      // when this program ends, the pipe closes and the window program closes too
         }
         void Say(string what) { try { var q = (HttpWebRequest)WebRequest.Create(url+what); q.Method = "POST"; q.Timeout = 5000; q.Proxy = null; q.Headers["X-Net"] = "1"; q.ContentLength = 0; q.GetResponse().Close(); } catch (WebException) { } }
-        void Open() { if (url != null) Say("show"); }
+        void Open() { if (url != null && !Page.Show()) Say("show"); }
         /// §114: seconds since somebody touched the mouse or the keyboard. A film, a game or a presentation on the whole screen counts as "is here"
         static uint Idle() { var x = new Last { size = 8 }; if (!GetLastInputInfo(ref x)) return 0; int q; if (SHQueryUserNotificationState(out q) == 0 && q >= 2 && q <= 4) return 0; return unchecked((uint)Environment.TickCount-x.time)/1000; }
         /// §115: "none" - a computer without a battery
@@ -95,9 +107,9 @@ static class Program {
         void Beat() { if (++beat % 7 != 0 || url == null) return; try { node.StandardInput.WriteLine("IDLE\t"+Idle()+"\t"+Power()); node.StandardInput.Flush(); } catch (IOException) { } catch (InvalidOperationException) { } }
         public int Work(bool quiet) {
             Start(!quiet); icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Exe), Text = "MechaNet", Visible = true }; icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); }; var t = new System.Windows.Forms.Timer { Interval = 300 };
-            t.Tick += (s, e) => { for (;;) { string l; lock (door) { if (lines.Count == 0) break; l = lines.Dequeue(); } var p = l.Split('\t'); if (p[0] == "READY" && p.Length > 4) { url = p[1]; falls = 0; icon.Text = p[2].Length > 60 ? p[2].Substring(0, 60) : p[2]; var m = new ContextMenuStrip(); m.Items.Add(p[3], null, (x, y) => Open()); m.Items.Add(p[4], null, (x, y) => { quit = true; Say("quit"); }); icon.ContextMenuStrip = m; } else if (p[0] == "AWAKE" && p.Length > 1) SetThreadExecutionState(p[1] == "1" ? 0x80000001 : 0x80000000); else if (p[0] == "BOOT" && p.Length > 1) Boot(p[1] == "1"); else if (p[0] == "TWIN") twin = true; }
+            t.Tick += (s, e) => { for (;;) { string l; lock (door) { if (lines.Count == 0) break; l = lines.Dequeue(); } var p = l.Split('\t'); if (p[0] == "READY" && p.Length > 4) { url = p[1]; falls = 0; icon.Text = p[2].Length > 60 ? p[2].Substring(0, 60) : p[2]; var m = new ContextMenuStrip(); m.Items.Add(p[3], null, (x, y) => Open()); m.Items.Add(p[4], null, (x, y) => { quit = true; Say("quit"); }); icon.ContextMenuStrip = m; } else if (p[0] == "AWAKE" && p.Length > 1) SetThreadExecutionState(p[1] == "1" ? 0x80000001 : 0x80000000); else if (p[0] == "BOOT" && p.Length > 1) Boot(p[1] == "1"); else if (p[0] == "TWIN") { twin = true; if (p.Length > 1 && !Page.Show()) { url = p[1]; Say("show"); } } }
                 if (!node.HasExited) { Beat(); return; } if (twin || quit || node.ExitCode == 0 || ++falls > 5) { t.Stop(); icon.Visible = false; Application.Exit(); return; } url = null; Start(false); };      // closed from its window: exit code 0; after a crash it is started again, but not for ever
-            t.Start(); Application.ApplicationExit += (s, e) => icon.Dispose(); Application.Run(); return falls > 5 ? 1 : 0;
+            t.Start(); Application.ApplicationExit += (s, e) => icon.Dispose(); bool first; using (var one = new Mutex(false, "MechaNetTray", out first)) { if (first) Page.Watch(); Application.Run(); if (first) Page.CloseHidden(); } return falls > 5 ? 1 : 0;
         }
     }
 }
