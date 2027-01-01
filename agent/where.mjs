@@ -1,0 +1,6 @@
+// §190: WHERE TO COMPUTE: the site gives up to three prices of one job, the customer chooses. Shared by price_job and run_tests
+const UNKNOWN = "unknown: people must come. What is not done in three days is refunded";
+/// what the agent sees: the other two choices with their price and time. cents - how a price is written, sec - how a time is
+export const places = (q, cents, sec) => { const one = x => ({ price_usd: cents(x.usd), time_about: x.time == null ? UNKNOWN : sec(x.time) }); return q.calm || q.cloud ? { where: { auto: one(q), ...(q.calm && { people: one(q.calm) }), ...(q.cloud && { cloud: one(q.cloud) }), how: "the same call or start_job with where: people | cloud" } } : {}; };
+/// the chosen offer replaces the common one
+export function chosen(q, where = "auto") { if (!where || where == "auto") return {}; const x = { people: q.calm, cloud: q.cloud }[where]; if (!["people", "cloud"].includes(where)) throw Error("where is auto, people or cloud"); if (!x) { if (where == "people" && !q.rented) return {}; /* a site without rented machines: only people are there anyway */ throw Error(where == "cloud" ? "rented machines cannot take this job now: their money for today is spent or they are switched off. Nothing was charged. Use auto or people" : "this site does not offer people only"); } return { ...x, time: x.time ?? 3*86400, calm: null, cloud: null }; }
